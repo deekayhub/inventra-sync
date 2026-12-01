@@ -26,7 +26,7 @@ class StoreChannelConnectionRequest extends FormRequest
 
         if (is_string($provider)) {
             $credentials = $this->normalizeCredential($credentials, 'shop_domain', mb_strtolower(trim((string) $this->input('credentials.shop_domain'))));
-            $credentials = $this->normalizeCredential($credentials, 'site_url', rtrim(trim((string) $this->input('credentials.site_url')), '/'));
+            $credentials = $this->normalizeCredential($credentials, 'endpoint', rtrim(trim((string) $this->input('credentials.endpoint')), '/'));
         }
 
         $this->merge([
@@ -49,12 +49,6 @@ class StoreChannelConnectionRequest extends FormRequest
                 'max:255',
                 'regex:/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i',
             ],
-            'credentials.access_token' => [
-                'required_if:provider,shopify',
-                'exclude_unless:provider,shopify',
-                'string',
-                'max:255',
-            ],
             'credentials.location_id' => [
                 'required_if:provider,shopify',
                 'exclude_unless:provider,shopify',
@@ -62,23 +56,30 @@ class StoreChannelConnectionRequest extends FormRequest
                 'max:255',
                 'regex:/^\d+$/',
             ],
-            'credentials.site_url' => [
-                'required_if:provider,woocommerce',
-                'exclude_unless:provider,woocommerce',
+            'credentials.seller_id' => [
+                'required_if:provider,amazon',
+                'exclude_unless:provider,amazon',
+                'string',
+                'max:255',
+            ],
+            'credentials.marketplace_id' => [
+                'required_if:provider,amazon',
+                'exclude_unless:provider,amazon',
+                'string',
+                'max:255',
+            ],
+            'credentials.access_token' => [
+                'required_if:provider,shopify,amazon',
+                'exclude_unless:provider,shopify,amazon',
+                'string',
+                'max:255',
+            ],
+            'credentials.endpoint' => [
+                'nullable',
+                'required_if:provider,amazon',
+                'exclude_unless:provider,amazon',
                 'string',
                 'url:https',
-                'max:255',
-            ],
-            'credentials.consumer_key' => [
-                'required_if:provider,woocommerce',
-                'exclude_unless:provider,woocommerce',
-                'string',
-                'max:255',
-            ],
-            'credentials.consumer_secret' => [
-                'required_if:provider,woocommerce',
-                'exclude_unless:provider,woocommerce',
-                'string',
                 'max:255',
             ],
             'credentials.webhook_secret' => ['required', 'string', 'max:255'],
@@ -98,24 +99,10 @@ class StoreChannelConnectionRequest extends FormRequest
 
                 if ($provider === ChannelConnection::PROVIDER_SHOPIFY) {
                     $accountIdentifier = (string) $this->input('credentials.shop_domain');
+                } elseif ($provider === ChannelConnection::PROVIDER_AMAZON) {
+                    $accountIdentifier = (string) $this->input('credentials.seller_id');
                 } else {
-                    $siteUrl = (string) $this->input('credentials.site_url');
-                    $parts = parse_url($siteUrl);
-                    $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
-
-                    if (
-                        ! is_array($parts)
-                        || ($parts['scheme'] ?? null) !== 'https'
-                        || $host === ''
-                        || filter_var($host, FILTER_VALIDATE_IP) !== false
-                        || in_array(mb_strtolower($host), ['localhost'], true)
-                    ) {
-                        $validator->errors()->add('credentials.site_url', __('Enter a public HTTPS site URL.'));
-
-                        return;
-                    }
-
-                    $accountIdentifier = rtrim($siteUrl, '/');
+                    $accountIdentifier = '';
                 }
 
                 $exists = ChannelConnection::query()

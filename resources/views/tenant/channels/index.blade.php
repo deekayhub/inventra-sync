@@ -35,7 +35,7 @@
                         <x-icon name="storefront" class="h-7 w-7" />
                     </span>
                     <p class="text-sm font-semibold text-foreground">{{ __('No channels connected') }}</p>
-                    <p class="max-w-sm text-xs leading-5 text-muted-foreground">{{ __('Connect a Shopify or WooCommerce store to start importing listings.') }}</p>
+                    <p class="max-w-sm text-xs leading-5 text-muted-foreground">{{ __('Connect a Shopify or Amazon store to start importing listings.') }}</p>
                     @can('channels.manage')
                         <a href="{{ route('channels.create') }}" class="btn-primary mt-2">{{ __('Connect channel') }}</a>
                     @endcan

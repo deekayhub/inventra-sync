@@ -56,25 +56,32 @@
                 </div>
             </div>
 
-            <div class="min-w-0 space-y-4" x-show="provider === 'woocommerce'">
+            <div class="min-w-0 space-y-4" x-show="provider === 'amazon'">
                 <div>
-                    <label for="site_url" class="field-label">{{ __('WooCommerce site URL') }}</label>
-                    <input id="site_url" name="credentials[site_url]" type="url" value="{{ old('credentials.site_url') }}" placeholder="https://shop.example.com" class="field-input" autocomplete="off">
-                    @error('credentials.site_url')
+                    <label for="seller_id" class="field-label">{{ __('Seller ID') }}</label>
+                    <input id="seller_id" name="credentials[seller_id]" type="text" value="{{ old('credentials.seller_id') }}" class="field-input" autocomplete="off">
+                    @error('credentials.seller_id')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
-                    <label for="consumer_key" class="field-label">{{ __('Consumer key') }}</label>
-                    <input id="consumer_key" name="credentials[consumer_key]" type="password" class="field-input" autocomplete="off">
-                    @error('credentials.consumer_key')
+                    <label for="marketplace_id" class="field-label">{{ __('Marketplace ID') }}</label>
+                    <input id="marketplace_id" name="credentials[marketplace_id]" type="text" value="{{ old('credentials.marketplace_id') }}" class="field-input" autocomplete="off">
+                    @error('credentials.marketplace_id')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
-                    <label for="consumer_secret" class="field-label">{{ __('Consumer secret') }}</label>
-                    <input id="consumer_secret" name="credentials[consumer_secret]" type="password" class="field-input" autocomplete="off">
-                    @error('credentials.consumer_secret')
+                    <label for="amazon_access_token" class="field-label">{{ __('SP-API access token') }}</label>
+                    <input id="amazon_access_token" name="credentials[access_token]" type="password" class="field-input" autocomplete="off">
+                    @error('credentials.access_token')
+                        <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
+                    <label for="endpoint" class="field-label">{{ __('SP-API endpoint') }}</label>
+                    <input id="endpoint" name="credentials[endpoint]" type="url" value="{{ old('credentials.endpoint', 'https://sellingpartnerapi-na.amazon.com') }}" class="field-input" autocomplete="off">
+                    @error('credentials.endpoint')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>

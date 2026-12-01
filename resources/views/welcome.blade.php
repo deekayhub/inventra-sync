@@ -250,7 +250,7 @@
 
                         <ul class="mt-8 space-y-4">
                             @foreach ([
-                                __('Shopify-first integration path with WooCommerce next in priority.'),
+                                __('Shopify and Amazon integration paths with adapter-based channel logic.'),
                                 __('Encrypted credentials, connection status and last successful sync per channel.'),
                                 __('Channel buffers so reserved stock is not exposed as sellable inventory.'),
                                 __('Retry, failure and reconciliation reporting when providers do not respond.'),
@@ -276,8 +276,8 @@
 
                         <div class="mt-4 space-y-3">
                             @foreach ([
-                                ['Shopify', __('Initial priority'), __('Orders · Listings · Inventory sync')],
-                                ['WooCommerce', __('Next priority'), __('Orders · Listings · Inventory sync')],
+                                ['Shopify', __('Supported'), __('Orders · Listings · Inventory sync')],
+                                ['Amazon', __('Supported'), __('Orders · Listings · Inventory sync')],
                             ] as $channel)
                                 <div class="rounded-lg border border-line bg-canvas p-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -292,7 +292,7 @@
                         <div class="mt-4 flex items-start gap-3 rounded-lg border border-line bg-muted/50 p-4">
                             <x-icon name="alert" class="mt-0.5 h-5 w-5 shrink-0 text-foreground" />
                             <p class="text-xs leading-6 text-muted-foreground">
-                                {{ __('Future adapters can be added without rewriting the inventory engine. Amazon, eBay, POS systems and custom APIs remain outside the first release.') }}
+                                {{ __('Future adapters can be added without rewriting the inventory engine. eBay, POS systems and custom APIs remain outside the current scope.') }}
                             </p>
                         </div>
                     </div>
@@ -335,7 +335,7 @@
                         @foreach ([
                             [__('Is this a generic dashboard starter?'), __('No. Authentication, tenancy, workspaces, roles and activity logging are reused as the foundation, but the product screens and workflows are built around inventory, reservations, orders and channel synchronization.')],
                             [__('How does it reduce overselling?'), __('Available stock is calculated from on-hand stock minus reserved stock. Channel availability also subtracts a per-listing buffer. Orders are deduplicated and reservations are processed idempotently.')],
-                            [__('Which integrations are in the first release?'), __('The initial priority is Shopify, followed by WooCommerce. Provider logic is separated from the inventory engine so later adapters can be added without redesigning stock operations.')],
+                            [__('Which integrations are supported?'), __('Shopify and Amazon are supported. Provider logic is separated from the inventory engine so later adapters can be added without redesigning stock operations.')],
                             [__('Can every stock change be traced?'), __('Yes. Stock movements are recorded in an immutable ledger, while user actions and business changes are captured in the activity log. Synchronization status is tracked by channel and listing.')],
                             [__('Are workspaces separated from each other?'), __('Yes. Tenant-owned records are scoped by tenant, roles and permissions are scoped to the workspace, and authorization is enforced on business operations.')],
                         ] as $faq)

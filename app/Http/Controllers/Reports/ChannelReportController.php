@@ -53,7 +53,7 @@ class ChannelReportController extends Controller
             ],
             'providers' => [
                 ChannelConnection::PROVIDER_SHOPIFY => __('Shopify'),
-                ChannelConnection::PROVIDER_WOOCOMMERCE => __('WooCommerce'),
+                ChannelConnection::PROVIDER_AMAZON => __('Amazon'),
             ],
         ]);
     }

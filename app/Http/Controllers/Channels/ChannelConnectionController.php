@@ -27,7 +27,7 @@ class ChannelConnectionController extends Controller
         return view('tenant.channels.create', [
             'providers' => [
                 ChannelConnection::PROVIDER_SHOPIFY => __('Shopify'),
-                ChannelConnection::PROVIDER_WOOCOMMERCE => __('WooCommerce'),
+                ChannelConnection::PROVIDER_AMAZON => __('Amazon'),
             ],
         ]);
     }

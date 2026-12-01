@@ -57,7 +57,7 @@ Route::middleware([
         ->name('logout');
 
     Route::post('webhooks/{provider}', ChannelWebhookController::class)
-        ->where('provider', 'shopify|woocommerce')
+        ->where('provider', 'shopify|amazon')
         ->middleware('throttle:webhooks')
         ->name('tenant.webhooks.receive');
 

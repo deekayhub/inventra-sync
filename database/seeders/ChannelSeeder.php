@@ -18,7 +18,7 @@ class ChannelSeeder extends Seeder
 
     public const DUMMY_SHOPIFY_TOKEN = 'demo-shopify-access-token';
 
-    public const DUMMY_WOOCOMMERCE_SECRET = 'demo-woocommerce-consumer-secret';
+    public const DUMMY_AMAZON_TOKEN = 'demo-amazon-access-token';
 
     public const DUMMY_WEBHOOK_SECRET = 'demo-webhook-signing-secret';
 
@@ -26,7 +26,7 @@ class ChannelSeeder extends Seeder
     {
         $tenantId = (string) tenant()->getTenantKey();
         $shopifyDomain = sprintf('demo-%s.myshopify.com', $tenantId);
-        $wooCommerceUrl = sprintf('https://demo-%s.example.com', $tenantId);
+        $amazonSellerId = sprintf('DEMOSELLER%s', strtoupper(substr($tenantId, 0, 8)));
 
         $shopify = $this->connection(
             $tenantId,
@@ -34,11 +34,11 @@ class ChannelSeeder extends Seeder
             'Demo Shopify Store',
             $shopifyDomain,
         );
-        $wooCommerce = $this->connection(
+        $amazon = $this->connection(
             $tenantId,
-            ChannelConnection::PROVIDER_WOOCOMMERCE,
-            'Demo WooCommerce Store',
-            $wooCommerceUrl,
+            ChannelConnection::PROVIDER_AMAZON,
+            'Demo Amazon Store',
+            $amazonSellerId,
         );
 
         $this->credentials($tenantId, $shopify, [
@@ -47,10 +47,11 @@ class ChannelSeeder extends Seeder
             'location_id' => '1',
             'webhook_secret' => self::DUMMY_WEBHOOK_SECRET,
         ]);
-        $this->credentials($tenantId, $wooCommerce, [
-            'site_url' => $wooCommerceUrl,
-            'consumer_key' => 'demo-woocommerce-consumer-key',
-            'consumer_secret' => self::DUMMY_WOOCOMMERCE_SECRET,
+        $this->credentials($tenantId, $amazon, [
+            'seller_id' => $amazonSellerId,
+            'marketplace_id' => 'ATVPDKIKX0DER',
+            'access_token' => self::DUMMY_AMAZON_TOKEN,
+            'endpoint' => 'https://sellingpartnerapi-na.amazon.com',
             'webhook_secret' => self::DUMMY_WEBHOOK_SECRET,
         ]);
 
@@ -62,11 +63,11 @@ class ChannelSeeder extends Seeder
         $notebook = $this->listing($tenantId, $shopify, 'SEED-SHOPIFY-901', 'Demo Notebook (Shopify)');
         $coffee = $this->listing($tenantId, $shopify, 'SEED-SHOPIFY-902', 'Demo Coffee (Shopify)');
         $this->listing($tenantId, $shopify, 'SEED-SHOPIFY-903', 'Demo Pen (unmapped)');
-        $mug = $this->listing($tenantId, $wooCommerce, 'SEED-WOO-77', 'Demo Mug (WooCommerce)');
+        $mug = $this->listing($tenantId, $amazon, 'SEED-AMZ-77', 'Demo Mug (Amazon)');
 
         $this->mapListing($tenantId, $shopify, $notebook, $variants->get('DEMO-NOTE-A4'), 2, false);
         $this->mapListing($tenantId, $shopify, $coffee, $variants->get('DEMO-COFFEE-250G'), 3, true);
-        $this->mapListing($tenantId, $wooCommerce, $mug, $variants->get('DEMO-MUG-BLACK'), 1, false);
+        $this->mapListing($tenantId, $amazon, $mug, $variants->get('DEMO-MUG-BLACK'), 1, false);
     }
 
     private function connection(

@@ -33,9 +33,11 @@ class ConnectChannel
             ]);
         }
 
-        $accountIdentifier = $provider === ChannelConnection::PROVIDER_SHOPIFY
-            ? $credentials['shop_domain']
-            : rtrim($credentials['site_url'], '/');
+        $accountIdentifier = match ($provider) {
+            ChannelConnection::PROVIDER_SHOPIFY => $credentials['shop_domain'],
+            ChannelConnection::PROVIDER_AMAZON => $credentials['seller_id'],
+            default => throw new InvalidArgumentException("Unsupported channel provider [{$provider}]."),
+        };
 
         return DB::transaction(function () use ($data, $credentials, $provider, $accountIdentifier): ChannelConnection {
             $connection = ChannelConnection::create([
