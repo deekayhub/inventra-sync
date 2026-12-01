@@ -345,22 +345,6 @@
     font-weight: 700;
 }
 
-.admin-breadcrumb {
-    display: none;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.admin-breadcrumb-root {
-    color: #a1a1aa;
-}
-
-.admin-breadcrumb-current {
-    color: #3f3f46;
-}
-
 .admin-topbar-badge {
     margin-left: auto;
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -1002,7 +986,6 @@
         color: #18181b;
     }
 
-    .admin-breadcrumb,
     .admin-mobile-brand,
     .admin-mobile-logout,
     .admin-mobile-nav {
@@ -1095,16 +1078,13 @@
 }
 
 .admin-mobile-brand-name,
-.admin-breadcrumb-root,
-.admin-breadcrumb-current,
 .admin-mobile-logout,
 .admin-mobile-nav-link,
 .admin-collapse {
     color: var(--admin-ink-muted);
 }
 
-.admin-mobile-brand-icon,
-.admin-topbar-badge {
+.admin-mobile-brand-icon {
     border-color: var(--admin-line);
     background: var(--admin-accent-soft);
     color: var(--admin-ink);

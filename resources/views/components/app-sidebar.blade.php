@@ -59,15 +59,6 @@
         ];
     }
 
-    if ($isTenant && $user?->can('inventory.adjust')) {
-        $catalogItems[] = [
-            'label' => __('Adjust stock'),
-            'icon' => 'plus',
-            'href' => route('inventory.adjustments.create'),
-            'active' => request()->routeIs('inventory.adjustments.*'),
-        ];
-    }
-
     if ($isTenant && $user?->can('inventory.manage')) {
         $catalogItems[] = [
             'label' => __('Reservations'),

@@ -1,15 +1,8 @@
 @props([
-    'workspaceName',
-    'section',
     'initials',
     'settingsRoute',
     'logoutUrl',
-    'isTenant' => false,
 ])
-
-@php
-    $context = $isTenant ? __('Tenant Dashboard') : __('Account Dashboard');
-@endphp
 
 <header class="sticky top-0 z-30 border-b border-white/70 bg-white">
     <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
@@ -35,14 +28,8 @@
             <span class="sr-only">{{ __('Open menu') }}</span>
         </button>
 
-        <div class="flex min-w-0 items-center gap-2 text-xs font-semibold">
-            <span class="hidden shrink-0 rounded-md bg-zinc-100 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-zinc-700 sm:inline">{{ $context }}</span>
-            <span class="hidden truncate text-muted-foreground md:inline">{{ $workspaceName }}</span>
-            <span class="hidden text-line md:inline" aria-hidden="true">/</span>
-            <span class="truncate text-foreground">{{ $section }}</span>
-        </div>
-
         <div class="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <x-notification-menu context="tenant" />
             <x-dropdown align="right" width="56">
                 <x-slot name="trigger">
                     <button type="button" :aria-expanded="open" class="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:pr-2">

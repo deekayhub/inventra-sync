@@ -17,6 +17,7 @@ use App\Http\Controllers\Inventory\ProductController;
 use App\Http\Controllers\Inventory\ProductImportController;
 use App\Http\Controllers\Inventory\WarehouseController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Orders\OrderCancellationController;
 use App\Http\Controllers\Orders\OrderController;
 use App\Http\Controllers\Orders\OrderFulfilmentController;
@@ -241,6 +242,13 @@ Route::middleware([
         Route::get('/activity', [ActivityController::class, 'index'])
             ->middleware('permission:activity-logs.view')
             ->name('tenant.activity.index');
+
+        Route::get('/notifications', [NotificationController::class, 'index'])
+            ->name('tenant.notifications.index');
+        Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
+            ->name('tenant.notifications.read');
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])
+            ->name('tenant.notifications.read-all');
 
         Route::prefix('settings')->as('settings.')->group(function (): void {
             Route::get('workspace', [WorkspaceController::class, 'edit'])

@@ -5,7 +5,7 @@
 
 <aside
     id="admin-sidebar-rail"
-    class="admin-sidebar hidden flex-col py-6 text-zinc-300 lg:flex"
+    class="admin-sidebar hidden flex-col py-6 text-zinc-300 lg:sticky lg:top-0 lg:flex lg:h-screen"
     x-bind:class="sidebarCollapsed ? 'lg:px-2' : 'lg:px-4'"
 >
     <div
@@ -21,13 +21,8 @@
         </div>
     </div>
 
-    @if ($isSuperAdmin)
-        <div class="admin-role-badge rounded-lg px-3 py-2 text-xs font-semibold" x-show="! sidebarCollapsed" x-cloak>
-            {{ __('SaaS Super Admin') }}
-        </div>
-    @endif
 
-    <nav aria-label="{{ __('Central administration') }}" class="admin-nav mt-8 flex-1">
+    <nav aria-label="{{ __('Central administration') }}" class="admin-nav mt-8 min-h-0 flex-1 overflow-y-auto">
         <p class="admin-nav-label px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em]" x-show="! sidebarCollapsed" x-cloak>{{ __('Manage') }}</p>
         <ul class="admin-nav-list">
             @foreach ($links as $link)

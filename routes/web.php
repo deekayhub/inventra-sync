@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\TenantController as AdminTenantController;
 use App\Http\Controllers\Admin\TenantImpersonationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,10 @@ foreach ([$canonicalDomain, ...$centralDomains] as $domain) {
 
         Route::middleware('auth')->group(function () {
             Route::get('/activity', [ActivityController::class, 'index'])->name('activity.index');
+
+            Route::get('/notifications', [NotificationController::class, 'index'])->name('central.notifications.index');
+            Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('central.notifications.read');
+            Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('central.notifications.read-all');
 
             Route::get('/profile', [ProfileController::class, 'editCentral'])->name('central.profile.edit');
             Route::patch('/profile', [ProfileController::class, 'update'])->name('central.profile.update');

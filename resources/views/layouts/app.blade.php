@@ -1,9 +1,6 @@
 @props(['title' => null])
 
 @php
-    $path = trim(request()->path(), '/');
-    $section = $path === '' ? __('Overview') : \Illuminate\Support\Str::headline(explode('/', $path)[0]);
-
     $initials = \Illuminate\Support\Str::of(auth()->user()->name ?? 'Starter User')
         ->explode(' ')
         ->filter()
@@ -93,12 +90,9 @@
 
             <div class="relative" x-bind:class="sidebarCollapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-[17rem]'">
                 <x-app-header
-                    :workspace-name="$workspaceName"
-                    :section="$section"
                     :initials="$initials"
                     :settings-route="$settingsRoute"
                     :logout-url="$logoutUrl"
-                    :is-tenant="$isTenant"
                 />
 
                 <!-- Page content -->

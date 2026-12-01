@@ -27,18 +27,8 @@
             <span class="admin-mobile-brand-name text-sm font-bold">{{ config('app.name') }}</span>
         </div>
 
-        <div class="admin-breadcrumb hidden items-center gap-2 text-xs font-semibold lg:flex">
-            <span class="admin-breadcrumb-root">{{ __('Central') }}</span>
-            <x-icon name="chevron-right" class="h-3.5 w-3.5" />
-            <span class="admin-breadcrumb-current">{{ $title }}</span>
-        </div>
-
         <div class="ml-auto flex items-center gap-2">
-            @if ($isSuperAdmin)
-                <span class="admin-topbar-badge hidden rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] sm:inline">
-                    {{ __('SaaS Super Admin') }}
-                </span>
-            @endif
+            <x-notification-menu context="central" />
 
             <form method="POST" action="{{ $logoutUrl }}" class="lg:hidden">
                 @csrf
