@@ -17,9 +17,12 @@ class ChannelWebhookController extends Controller
     public function __invoke(string $provider, Request $request, ChannelAdapterResolver $resolver): Response
     {
         $payload = $request->getContent();
-        $signatureHeader = $provider === ChannelConnection::PROVIDER_SHOPIFY
-            ? 'X-Shopify-Hmac-Sha256'
-            : 'X-WC-Webhook-Signature';
+        $signatureHeader = match ($provider) {
+            ChannelConnection::PROVIDER_SHOPIFY => 'X-Shopify-Hmac-Sha256',
+            ChannelConnection::PROVIDER_AMAZON => 'X-Amz-Signature',
+            ChannelConnection::PROVIDER_WEBSITE => 'X-Website-Signature',
+            default => 'X-Webhook-Signature',
+        };
         $signature = (string) $request->header($signatureHeader, '');
 
         if ($signature === '') {

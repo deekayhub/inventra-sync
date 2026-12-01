@@ -3,6 +3,7 @@
 use App\Adapters\AmazonChannelAdapter;
 use App\Adapters\ChannelAdapterResolver;
 use App\Adapters\ShopifyChannelAdapter;
+use App\Adapters\WebsiteChannelAdapter;
 use App\Models\ChannelConnection;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -162,9 +163,33 @@ test('amazon adapter fetches listings and pushes inventory', function (): void {
         && $request->hasHeader('Authorization', 'Bearer secret-token'));
 });
 
+test('website adapter validates credentials and fetches listings', function (): void {
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://mystore.example.com/api/inventra/connection' => Http::response(['ok' => true], 200),
+        'https://mystore.example.com/api/inventra/listings' => Http::response([
+            'data' => [
+                ['external_id' => 'SKU-1', 'title' => 'Widget', 'status' => 'active'],
+            ],
+        ], 200),
+    ]);
+
+    $adapter = app(WebsiteChannelAdapter::class);
+    $credentials = [
+        'base_url' => 'https://mystore.example.com',
+        'api_key' => 'secret-key',
+    ];
+
+    expect($adapter->validateCredentials($credentials))->toBeTrue()
+        ->and($adapter->fetchListings($credentials))->toBe([
+            ['external_id' => 'SKU-1', 'title' => 'Widget', 'status' => 'active'],
+        ]);
+});
+
 test('resolver returns the adapter for each supported provider', function (): void {
     $resolver = app(ChannelAdapterResolver::class);
 
     expect($resolver->resolve(ChannelConnection::PROVIDER_SHOPIFY))->toBeInstanceOf(ShopifyChannelAdapter::class)
-        ->and($resolver->resolve(ChannelConnection::PROVIDER_AMAZON))->toBeInstanceOf(AmazonChannelAdapter::class);
+        ->and($resolver->resolve(ChannelConnection::PROVIDER_AMAZON))->toBeInstanceOf(AmazonChannelAdapter::class)
+        ->and($resolver->resolve(ChannelConnection::PROVIDER_WEBSITE))->toBeInstanceOf(WebsiteChannelAdapter::class);
 });

@@ -250,7 +250,7 @@
 
                         <ul class="mt-8 space-y-4">
                             @foreach ([
-                                __('Shopify and Amazon integration paths with adapter-based channel logic.'),
+                                __('Shopify, Amazon, and custom website integration paths with adapter-based channel logic.'),
                                 __('Encrypted credentials, connection status and last successful sync per channel.'),
                                 __('Channel buffers so reserved stock is not exposed as sellable inventory.'),
                                 __('Retry, failure and reconciliation reporting when providers do not respond.'),
@@ -278,6 +278,7 @@
                             @foreach ([
                                 ['Shopify', __('Supported'), __('Orders · Listings · Inventory sync')],
                                 ['Amazon', __('Supported'), __('Orders · Listings · Inventory sync')],
+                                ['Website', __('Supported'), __('Orders · Listings · Inventory sync')],
                             ] as $channel)
                                 <div class="rounded-lg border border-line bg-canvas p-4">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -335,7 +336,7 @@
                         @foreach ([
                             [__('Is this a generic dashboard starter?'), __('No. Authentication, tenancy, workspaces, roles and activity logging are reused as the foundation, but the product screens and workflows are built around inventory, reservations, orders and channel synchronization.')],
                             [__('How does it reduce overselling?'), __('Available stock is calculated from on-hand stock minus reserved stock. Channel availability also subtracts a per-listing buffer. Orders are deduplicated and reservations are processed idempotently.')],
-                            [__('Which integrations are supported?'), __('Shopify and Amazon are supported. Provider logic is separated from the inventory engine so later adapters can be added without redesigning stock operations.')],
+                            [__('Which integrations are supported?'), __('Shopify, Amazon, and custom websites are supported. Provider logic is separated from the inventory engine so later adapters can be added without redesigning stock operations.')],
                             [__('Can every stock change be traced?'), __('Yes. Stock movements are recorded in an immutable ledger, while user actions and business changes are captured in the activity log. Synchronization status is tracked by channel and listing.')],
                             [__('Are workspaces separated from each other?'), __('Yes. Tenant-owned records are scoped by tenant, roles and permissions are scoped to the workspace, and authorization is enforced on business operations.')],
                         ] as $faq)

@@ -36,6 +36,7 @@ class ConnectChannel
         $accountIdentifier = match ($provider) {
             ChannelConnection::PROVIDER_SHOPIFY => $credentials['shop_domain'],
             ChannelConnection::PROVIDER_AMAZON => $credentials['seller_id'],
+            ChannelConnection::PROVIDER_WEBSITE => rtrim($credentials['base_url'], '/'),
             default => throw new InvalidArgumentException("Unsupported channel provider [{$provider}]."),
         };
 

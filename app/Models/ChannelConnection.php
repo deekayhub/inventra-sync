@@ -21,6 +21,8 @@ class ChannelConnection extends Model
 
     public const PROVIDER_AMAZON = 'amazon';
 
+    public const PROVIDER_WEBSITE = 'website';
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_ACTIVE = 'active';
@@ -28,7 +30,7 @@ class ChannelConnection extends Model
     public const STATUS_INACTIVE = 'inactive';
 
     /** @var list<string> */
-    public const PROVIDERS = [self::PROVIDER_SHOPIFY, self::PROVIDER_AMAZON];
+    public const PROVIDERS = [self::PROVIDER_SHOPIFY, self::PROVIDER_AMAZON, self::PROVIDER_WEBSITE];
 
     protected function casts(): array
     {

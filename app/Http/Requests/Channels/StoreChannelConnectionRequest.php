@@ -27,6 +27,7 @@ class StoreChannelConnectionRequest extends FormRequest
         if (is_string($provider)) {
             $credentials = $this->normalizeCredential($credentials, 'shop_domain', mb_strtolower(trim((string) $this->input('credentials.shop_domain'))));
             $credentials = $this->normalizeCredential($credentials, 'endpoint', rtrim(trim((string) $this->input('credentials.endpoint')), '/'));
+            $credentials = $this->normalizeCredential($credentials, 'base_url', rtrim(trim((string) $this->input('credentials.base_url')), '/'));
         }
 
         $this->merge([
@@ -82,6 +83,19 @@ class StoreChannelConnectionRequest extends FormRequest
                 'url:https',
                 'max:255',
             ],
+            'credentials.base_url' => [
+                'required_if:provider,website',
+                'exclude_unless:provider,website',
+                'string',
+                'url:https',
+                'max:255',
+            ],
+            'credentials.api_key' => [
+                'required_if:provider,website',
+                'exclude_unless:provider,website',
+                'string',
+                'max:255',
+            ],
             'credentials.webhook_secret' => ['required', 'string', 'max:255'],
         ];
     }
@@ -101,6 +115,24 @@ class StoreChannelConnectionRequest extends FormRequest
                     $accountIdentifier = (string) $this->input('credentials.shop_domain');
                 } elseif ($provider === ChannelConnection::PROVIDER_AMAZON) {
                     $accountIdentifier = (string) $this->input('credentials.seller_id');
+                } elseif ($provider === ChannelConnection::PROVIDER_WEBSITE) {
+                    $baseUrl = (string) $this->input('credentials.base_url');
+                    $parts = parse_url($baseUrl);
+                    $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
+
+                    if (
+                        ! is_array($parts)
+                        || ($parts['scheme'] ?? null) !== 'https'
+                        || $host === ''
+                        || filter_var($host, FILTER_VALIDATE_IP) !== false
+                        || in_array(mb_strtolower($host), ['localhost'], true)
+                    ) {
+                        $validator->errors()->add('credentials.base_url', __('Enter a public HTTPS website URL.'));
+
+                        return;
+                    }
+
+                    $accountIdentifier = rtrim($baseUrl, '/');
                 } else {
                     $accountIdentifier = '';
                 }

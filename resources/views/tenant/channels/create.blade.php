@@ -35,21 +35,21 @@
             <div class="min-w-0 space-y-4" x-show="provider === 'shopify'">
                 <div>
                     <label for="shop_domain" class="field-label">{{ __('Shopify domain') }}</label>
-                    <input id="shop_domain" name="credentials[shop_domain]" type="text" value="{{ old('credentials.shop_domain') }}" placeholder="example-store.myshopify.com" class="field-input" autocomplete="off">
+                    <input id="shop_domain" name="credentials[shop_domain]" type="text" value="{{ old('credentials.shop_domain') }}" placeholder="example-store.myshopify.com" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'shopify'">
                     @error('credentials.shop_domain')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
                     <label for="access_token" class="field-label">{{ __('Admin API access token') }}</label>
-                    <input id="access_token" name="credentials[access_token]" type="password" class="field-input" autocomplete="off">
+                    <input id="access_token" name="credentials[access_token]" type="password" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'shopify'">
                     @error('credentials.access_token')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
                     <label for="location_id" class="field-label">{{ __('Inventory location ID') }}</label>
-                    <input id="location_id" name="credentials[location_id]" type="text" value="{{ old('credentials.location_id') }}" class="field-input" autocomplete="off">
+                    <input id="location_id" name="credentials[location_id]" type="text" value="{{ old('credentials.location_id') }}" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'shopify'">
                     @error('credentials.location_id')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
@@ -59,32 +59,50 @@
             <div class="min-w-0 space-y-4" x-show="provider === 'amazon'">
                 <div>
                     <label for="seller_id" class="field-label">{{ __('Seller ID') }}</label>
-                    <input id="seller_id" name="credentials[seller_id]" type="text" value="{{ old('credentials.seller_id') }}" class="field-input" autocomplete="off">
+                    <input id="seller_id" name="credentials[seller_id]" type="text" value="{{ old('credentials.seller_id') }}" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'amazon'">
                     @error('credentials.seller_id')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
                     <label for="marketplace_id" class="field-label">{{ __('Marketplace ID') }}</label>
-                    <input id="marketplace_id" name="credentials[marketplace_id]" type="text" value="{{ old('credentials.marketplace_id') }}" class="field-input" autocomplete="off">
+                    <input id="marketplace_id" name="credentials[marketplace_id]" type="text" value="{{ old('credentials.marketplace_id') }}" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'amazon'">
                     @error('credentials.marketplace_id')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
                     <label for="amazon_access_token" class="field-label">{{ __('SP-API access token') }}</label>
-                    <input id="amazon_access_token" name="credentials[access_token]" type="password" class="field-input" autocomplete="off">
+                    <input id="amazon_access_token" name="credentials[access_token]" type="password" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'amazon'">
                     @error('credentials.access_token')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
                 <div>
                     <label for="endpoint" class="field-label">{{ __('SP-API endpoint') }}</label>
-                    <input id="endpoint" name="credentials[endpoint]" type="url" value="{{ old('credentials.endpoint', 'https://sellingpartnerapi-na.amazon.com') }}" class="field-input" autocomplete="off">
+                    <input id="endpoint" name="credentials[endpoint]" type="url" value="{{ old('credentials.endpoint', 'https://sellingpartnerapi-na.amazon.com') }}" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'amazon'">
                     @error('credentials.endpoint')
                         <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
                     @enderror
                 </div>
+            </div>
+
+            <div class="min-w-0 space-y-4" x-show="provider === 'website'">
+                <div>
+                    <label for="base_url" class="field-label">{{ __('Website URL') }}</label>
+                    <input id="base_url" name="credentials[base_url]" type="url" value="{{ old('credentials.base_url') }}" placeholder="https://mystore.com" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'website'">
+                    @error('credentials.base_url')
+                        <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div>
+                    <label for="api_key" class="field-label">{{ __('API key') }}</label>
+                    <input id="api_key" name="credentials[api_key]" type="password" class="field-input" autocomplete="off" x-bind:disabled="provider !== 'website'">
+                    @error('credentials.api_key')
+                        <p class="mt-1 text-xs text-destructive">{{ $message }}</p>
+                    @enderror
+                </div>
+                <p class="text-xs text-muted-foreground">{{ __('Your website should expose Inventra-compatible endpoints for connection, listings, inventory, and orders.') }}</p>
             </div>
         </section>
 
