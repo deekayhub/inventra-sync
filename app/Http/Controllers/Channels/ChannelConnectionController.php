@@ -35,11 +35,42 @@ class ChannelConnectionController extends Controller
 
     public function store(StoreChannelConnectionRequest $request, ConnectChannel $connectChannel): RedirectResponse
     {
-        $connectChannel($request->validated());
+        $connection = $connectChannel($request->validated());
 
         return redirect()
-            ->route('channels.index')
-            ->with('status', __('Channel connected successfully.'));
+            ->route('channels.documentation', $connection)
+            ->with('status', __('Channel connected successfully. Review the setup guide below.'));
+    }
+
+    public function documentation(ChannelConnection $channel): View
+    {
+        return view('tenant.channels.documentation', $this->documentationData($channel->provider, $channel));
+    }
+
+    public function guide(string $provider): View
+    {
+        return view('tenant.channels.documentation', $this->documentationData($provider));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function documentationData(string $provider, ?ChannelConnection $channel = null): array
+    {
+        $webhookUrl = route('tenant.webhooks.receive', ['provider' => $provider]);
+        $providerLabel = match ($provider) {
+            ChannelConnection::PROVIDER_SHOPIFY => __('Shopify'),
+            ChannelConnection::PROVIDER_AMAZON => __('Amazon'),
+            ChannelConnection::PROVIDER_WEBSITE => __('Website'),
+            default => ucfirst($provider),
+        };
+
+        return [
+            'channel' => $channel,
+            'provider' => $provider,
+            'providerLabel' => $providerLabel,
+            'webhookUrl' => $webhookUrl,
+        ];
     }
 
     public function import(ChannelConnection $channel, ImportChannelListings $importListings): RedirectResponse

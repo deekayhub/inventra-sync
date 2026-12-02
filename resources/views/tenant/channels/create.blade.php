@@ -125,5 +125,19 @@
             <button type="submit" class="btn-primary">{{ __('Connect channel') }}</button>
             <a href="{{ route('channels.index') }}" class="btn-secondary">{{ __('Cancel') }}</a>
         </div>
+
+        <section class="surface-card p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-semibold text-foreground">{{ __('Need setup help?') }}</p>
+                    <p class="mt-1 text-xs leading-5 text-muted-foreground">{{ __('Open the provider guide before connecting. After a successful connection, you will also be redirected to that channel\'s documentation.') }}</p>
+                </div>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <a href="{{ route('channels.documentation.guide', ['provider' => 'shopify']) }}" class="btn-secondary">{{ __('Shopify guide') }}</a>
+                <a href="{{ route('channels.documentation.guide', ['provider' => 'amazon']) }}" class="btn-secondary">{{ __('Amazon guide') }}</a>
+                <a href="{{ route('channels.documentation.guide', ['provider' => 'website']) }}" class="btn-secondary">{{ __('Website guide') }}</a>
+            </div>
+        </section>
     </form>
 </x-app-layout>

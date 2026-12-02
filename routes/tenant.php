@@ -34,6 +34,7 @@ use App\Http\Controllers\Tenant\LoginController;
 use App\Http\Controllers\Webhooks\ChannelWebhookController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureTenantIsActive;
+use App\Models\ChannelConnection;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Features\UserImpersonation;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
@@ -103,6 +104,13 @@ Route::middleware([
             ->middleware('permission:channels.manage')
             ->name('channels.listings.update');
 
+        Route::get('channels/guides/{provider}', [ChannelConnectionController::class, 'guide'])
+            ->middleware('permission:channels.view')
+            ->whereIn('provider', ChannelConnection::PROVIDERS)
+            ->name('channels.documentation.guide');
+        Route::get('channels/{channel}/documentation', [ChannelConnectionController::class, 'documentation'])
+            ->middleware('permission:channels.view')
+            ->name('channels.documentation');
         Route::post('channels/{channel}/import', [ChannelConnectionController::class, 'import'])
             ->middleware(['permission:channels.manage', 'throttle:tenant-operations'])
             ->name('channels.import');

@@ -72,6 +72,7 @@
                                     <td class="px-5 py-3 text-xs text-muted-foreground">{{ $connection->last_synced_at?->diffForHumans() ?? __('Never') }}</td>
                                     <td class="px-5 py-3">
                                         <div class="flex flex-wrap items-center justify-end gap-2">
+                                            <a href="{{ route('channels.documentation', $connection) }}" class="btn-quiet">{{ __('Documentation') }}</a>
                                             <a href="{{ route('channels.listings.index', ['channel_id' => $connection->id]) }}" class="btn-quiet">{{ __('View listings') }}</a>
                                             @can('channels.manage')
                                                 <form method="POST" action="{{ route('channels.import', $connection) }}">

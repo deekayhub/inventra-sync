@@ -86,7 +86,7 @@ test('connecting a channel verifies credentials, encrypts them, and never expose
 
     $this->get(channelsLoginUrl($tenant, $user))->assertRedirect();
 
-    $this->post($baseUrl.'/channels', [
+    $response = $this->post($baseUrl.'/channels', [
         'provider' => ChannelConnection::PROVIDER_SHOPIFY,
         'name' => 'Demo Store',
         'credentials' => [
@@ -95,7 +95,7 @@ test('connecting a channel verifies credentials, encrypts them, and never expose
             'location_id' => '9',
             'webhook_secret' => 'shopify-webhook-secret',
         ],
-    ])->assertRedirect();
+    ]);
 
     $connection = ChannelConnection::withoutGlobalScopes()
         ->where('tenant_id', $tenant->getTenantKey())
@@ -104,6 +104,9 @@ test('connecting a channel verifies credentials, encrypts them, and never expose
         ->where('channel_connection_id', $connection->id)
         ->where('key', 'access_token')
         ->firstOrFail();
+
+    $response->assertRedirect($baseUrl.'/channels/'.$connection->id.'/documentation')
+        ->assertSessionHas('status', __('Channel connected successfully. Review the setup guide below.'));
 
     expect($connection->status)->toBe(ChannelConnection::STATUS_ACTIVE)
         ->and($connection->activated_at)->not->toBeNull()
@@ -114,8 +117,16 @@ test('connecting a channel verifies credentials, encrypts them, and never expose
 
     expect($serialized)->not->toContain($token);
 
+    $this->get($baseUrl.'/channels/'.$connection->id.'/documentation')
+        ->assertOk()
+        ->assertSee('Shopify documentation')
+        ->assertSee('Shopify connection setup')
+        ->assertSee($baseUrl.'/webhooks/shopify', false)
+        ->assertDontSee($token);
+
     $this->get($baseUrl.'/channels')
         ->assertOk()
+        ->assertSee($baseUrl.'/channels/'.$connection->id.'/documentation', false)
         ->assertDontSee($token);
 });
 
@@ -286,6 +297,83 @@ test('one external listing cannot be mapped to an unrelated variant', function (
     expect(DB::table('channel_product_mappings')->where('id', $mapping->id)->value('product_variant_id'))->toBe($originalVariant->id);
 });
 
+test('create page links to provider guides and each guide renders provider instructions', function (): void {
+    Http::preventStrayRequests();
+    Http::fake();
+
+    [$tenant, $user] = channelsTenantWithAdmin('channels-guides');
+    $baseUrl = channelsTenantBaseUrl($tenant);
+
+    $this->get(channelsLoginUrl($tenant, $user))->assertRedirect();
+
+    $this->get($baseUrl.'/channels/create')
+        ->assertOk()
+        ->assertSee($baseUrl.'/channels/guides/shopify', false)
+        ->assertSee($baseUrl.'/channels/guides/amazon', false)
+        ->assertSee($baseUrl.'/channels/guides/website', false);
+
+    $guides = [
+        ChannelConnection::PROVIDER_SHOPIFY => ['Shopify connection setup', 'X-Shopify-Hmac-Sha256'],
+        ChannelConnection::PROVIDER_AMAZON => ['Amazon connection setup', 'X-Amz-Signature'],
+        ChannelConnection::PROVIDER_WEBSITE => ['Custom website connection setup', 'X-Website-Signature'],
+    ];
+
+    foreach ($guides as $provider => [$heading, $signatureHeader]) {
+        $this->get($baseUrl.'/channels/guides/'.$provider)
+            ->assertOk()
+            ->assertSee($heading)
+            ->assertSee($signatureHeader)
+            ->assertSee($baseUrl.'/webhooks/'.$provider, false);
+    }
+});
+
+test('documentation page shows connection details and provider specific setup', function (): void {
+    Http::preventStrayRequests();
+    Http::fake();
+
+    [$tenant, $user] = channelsTenantWithAdmin('channels-docs');
+    $baseUrl = channelsTenantBaseUrl($tenant);
+
+    $providers = [
+        ChannelConnection::PROVIDER_SHOPIFY => [
+            'name' => 'Shopify Store',
+            'account' => 'docs-store.myshopify.com',
+            'label' => 'Shopify',
+            'heading' => 'Shopify connection setup',
+        ],
+        ChannelConnection::PROVIDER_AMAZON => [
+            'name' => 'Amazon Seller',
+            'account' => 'A1DOCSELLER',
+            'label' => 'Amazon',
+            'heading' => 'Amazon connection setup',
+        ],
+        ChannelConnection::PROVIDER_WEBSITE => [
+            'name' => 'Own Website',
+            'account' => 'https://docs-store.example.com',
+            'label' => 'Website',
+            'heading' => 'Custom website connection setup',
+        ],
+    ];
+
+    $this->get(channelsLoginUrl($tenant, $user))->assertRedirect();
+
+    foreach ($providers as $provider => $expected) {
+        $connection = ChannelConnection::factory()->create([
+            'tenant_id' => $tenant->getTenantKey(),
+            'provider' => $provider,
+            'name' => $expected['name'],
+            'account_identifier' => $expected['account'],
+        ]);
+
+        $this->get($baseUrl.'/channels/'.$connection->id.'/documentation')
+            ->assertOk()
+            ->assertSee($expected['name'])
+            ->assertSee($expected['label'])
+            ->assertSee($expected['heading'])
+            ->assertSee($baseUrl.'/webhooks/'.$provider, false);
+    }
+});
+
 test('channel connections and listings are isolated by tenant', function (): void {
     Http::preventStrayRequests();
     Http::fake();
@@ -310,5 +398,6 @@ test('channel connections and listings are isolated by tenant', function (): voi
     $this->get(channelsLoginUrl($tenant, $user))->assertRedirect();
 
     $this->get($baseUrl.'/channels/'.$foreignConnectionId.'/edit')->assertNotFound();
+    $this->get($baseUrl.'/channels/'.$foreignConnectionId.'/documentation')->assertNotFound();
     $this->post($baseUrl.'/channels/'.$foreignConnectionId.'/import')->assertNotFound();
 });
