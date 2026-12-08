@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Channels\ChannelConnectionController;
 use App\Http\Controllers\Channels\ChannelListingController;
@@ -62,6 +63,10 @@ Route::middleware([
         ->where('provider', 'shopify|amazon|website')
         ->middleware('throttle:webhooks')
         ->name('tenant.webhooks.receive');
+
+    Route::get('verify-email/{id}/{hash}', [VerifyEmailController::class, '__invoke'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('tenant.verification.verify');
 
     Route::middleware('auth')->group(function (): void {
         Route::get('email/verify', [EmailVerificationPromptController::class, '__invoke'])

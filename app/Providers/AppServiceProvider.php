@@ -2,12 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -16,6 +21,32 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        VerifyEmail::createUrlUsing(function (object $notifiable): string {
+            $parameters = [
+                'id' => $notifiable->getKey(),
+                'hash' => sha1($notifiable->getEmailForVerification()),
+            ];
+            $expiration = Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60));
+
+            if ($notifiable instanceof User && $notifiable->tenant_id !== null) {
+                $host = $notifiable->tenant?->preferredHost();
+
+                if ($host !== null) {
+                    $scheme = request()->getScheme() ?: 'http';
+                    $previousRoot = URL::formatRoot('', '');
+                    URL::forceRootUrl($scheme.'://'.$host);
+
+                    try {
+                        return URL::temporarySignedRoute('tenant.verification.verify', $expiration, $parameters);
+                    } finally {
+                        URL::forceRootUrl($previousRoot);
+                    }
+                }
+            }
+
+            return URL::temporarySignedRoute('verification.verify', $expiration, $parameters);
+        });
+
         RateLimiter::for('webhooks', fn (Request $request): Limit => Limit::perMinute(120)->by($request->ip()));
         RateLimiter::for('auth', fn (Request $request): Limit => Limit::perMinute(6)
             ->by($request->ip().'|'.$request->input('email')));

@@ -37,7 +37,7 @@
 
         <div class="mb-5">
             <h2 class="admin-panel-title text-sm font-semibold tracking-tight text-zinc-950">{{ __('Owner account') }}</h2>
-            <p class="admin-panel-subtitle mt-1 text-xs leading-5 text-zinc-500">{{ __('This user receives the protected Admin role inside the workspace.') }}</p>
+            <p class="admin-panel-subtitle mt-1 text-xs leading-5 text-zinc-500">{{ __('This user receives the protected Admin role inside the workspace. A verification email will be sent after creation.') }}</p>
         </div>
 
         <div class="admin-form-grid form-grid">

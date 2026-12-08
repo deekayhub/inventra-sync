@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\TenantDatabaseSeeder;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ class TenantController extends Controller
     {
         $validated = $request->validated();
 
-        $tenant = DB::transaction(function () use ($validated): Tenant {
+        [$tenant, $owner] = DB::transaction(function () use ($validated): array {
             $tenant = Tenant::query()->create([
                 'name' => $validated['workspace_name'],
                 'email' => $validated['owner_email'],
@@ -68,7 +69,7 @@ class TenantController extends Controller
 
             $tenant->domains()->create(['domain' => $validated['subdomain']]);
 
-            $tenant->run(function () use ($tenant, $validated): void {
+            $owner = $tenant->run(function () use ($tenant, $validated): User {
                 (new TenantDatabaseSeeder)->run();
 
                 $owner = User::query()->create([
@@ -76,14 +77,18 @@ class TenantController extends Controller
                     'email' => $validated['owner_email'],
                     'password' => Hash::make($validated['password']),
                     'tenant_id' => $tenant->getTenantKey(),
-                    'email_verified_at' => now(),
                 ]);
 
                 $owner->assignRole(Role::findByName(PermissionSeeder::ADMIN_ROLE));
+
+                return $owner;
             });
 
-            return $tenant;
+            return [$tenant, $owner];
         });
+
+        event(new Registered($owner));
+        $owner->sendEmailVerificationNotification();
 
         activity('admin')
             ->causedBy($request->user())
@@ -96,7 +101,7 @@ class TenantController extends Controller
             ->log('Created tenant '.$tenant->name);
 
         return redirect()->route('admin.tenants.show', $tenant)
-            ->with('status', __('Workspace created successfully.'));
+            ->with('status', __('Workspace created successfully. A verification email was sent to the owner.'));
     }
 
     /**

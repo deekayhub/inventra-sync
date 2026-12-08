@@ -27,7 +27,7 @@
                 <dl class="admin-dl grid gap-px bg-zinc-200 sm:grid-cols-2">
                     <div class="admin-dl-item bg-white px-5 py-3.5">
                         <dt class="admin-dl-label text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-500">{{ __('Owner email') }}</dt>
-                        <dd class="admin-dl-value mt-1 text-sm font-semibold text-zinc-900">{{ $tenant->email ?? 'â€”' }}</dd>
+                        <dd class="admin-dl-value mt-1 text-sm font-semibold text-zinc-900">{{ $tenant->email ?? '—' }}</dd>
                     </div>
                     <div class="admin-dl-item bg-white px-5 py-3.5">
                         <dt class="admin-dl-label text-[11px] font-semibold uppercase tracking-[0.1em] text-zinc-500">{{ __('Status') }}</dt>
