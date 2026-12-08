@@ -42,6 +42,7 @@
                     <a href="#platform" class="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:text-white">{{ __('Platform') }}</a>
                     <a href="#workflow" class="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:text-white">{{ __('Workflow') }}</a>
                     <a href="#channels" class="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:text-white">{{ __('Channels') }}</a>
+                    <a href="#pricing" class="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:text-white">{{ __('Pricing') }}</a>
                     <a href="#assurance" class="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:text-white">{{ __('Assurance') }}</a>
                     <a href="#faq" class="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:text-white">FAQ</a>
                 </nav>
@@ -69,6 +70,7 @@
                     <a href="#platform" @click="mobileOpen = false" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">{{ __('Platform') }}</a>
                     <a href="#workflow" @click="mobileOpen = false" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">{{ __('Workflow') }}</a>
                     <a href="#channels" @click="mobileOpen = false" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">{{ __('Channels') }}</a>
+                    <a href="#pricing" @click="mobileOpen = false" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">{{ __('Pricing') }}</a>
                     <a href="#assurance" @click="mobileOpen = false" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">{{ __('Assurance') }}</a>
                     <a href="#faq" @click="mobileOpen = false" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">FAQ</a>
                     <div class="mt-2 flex flex-col gap-2 border-t border-line pt-3">
@@ -300,6 +302,94 @@
                 </div>
             </section>
 
+            <section id="pricing" class="scroll-mt-16 border-y border-line bg-white">
+                <div class="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
+                    <div class="mx-auto max-w-3xl text-center">
+                        <p class="eyebrow">{{ __('Pricing') }}</p>
+                        <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">{{ __('Plans built for growing inventory teams') }}</h2>
+                        <p class="mt-4 text-sm leading-7 text-muted-foreground sm:text-base">
+                            {{ __('Start with a 14-day trial, then choose the plan that matches your product catalog size. Upgrade when your workspace grows.') }}
+                        </p>
+                    </div>
+
+                    @php($plans = $plans ?? collect())
+                    @if ($plans->isEmpty())
+                        <div class="mx-auto mt-12 max-w-2xl rounded-2xl border border-line bg-canvas p-8 text-center shadow-sm">
+                            <p class="text-base font-semibold text-foreground">{{ __('Plans will be available soon') }}</p>
+                            <p class="mt-2 text-sm text-muted-foreground">{{ __('The platform administrator is configuring subscription plans. You can still create your workspace and get started.') }}</p>
+                            <a href="{{ $primaryCtaUrl }}" class="btn-primary mt-6">{{ $primaryCtaLabel }}</a>
+                        </div>
+                    @else
+                        <div class="mt-12 grid gap-5 lg:grid-cols-3">
+                            @foreach ($plans as $plan)
+                                @php($isFeatured = str_contains(strtolower($plan->slug.' '.$plan->name), 'growth'))
+                                <article @class([
+                                    'relative flex h-full flex-col rounded-2xl border p-6 shadow-sm transition-transform duration-200 hover:-translate-y-0.5',
+                                    'border-primary bg-primary text-white shadow-glass-lg' => $isFeatured,
+                                    'border-line bg-white text-foreground' => ! $isFeatured,
+                                ])>
+                                    @if ($isFeatured)
+                                        <span class="absolute right-5 top-5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">{{ __('Most popular') }}</span>
+                                    @endif
+
+                                    <p @class(['text-sm font-semibold', 'text-zinc-200' => $isFeatured, 'text-muted-foreground' => ! $isFeatured])>{{ $plan->name }}</p>
+                                    <div class="mt-4 flex items-end gap-2">
+                                        <p class="text-4xl font-semibold tracking-tight">{{ strtoupper($plan->currency) }} {{ number_format((float) $plan->monthly_price, 0) }}</p>
+                                        <p @class(['mb-1 text-sm', 'text-zinc-300' => $isFeatured, 'text-muted-foreground' => ! $isFeatured])>/ {{ __('month') }}</p>
+                                    </div>
+                                    <p @class(['mt-3 text-sm leading-6', 'text-zinc-200' => $isFeatured, 'text-muted-foreground' => ! $isFeatured])>
+                                        {{ $plan->description ?: __('For teams managing inventory across channels with confidence.') }}
+                                    </p>
+
+                                    <div @class(['mt-6 border-t pt-6', 'border-white/15' => $isFeatured, 'border-line' => ! $isFeatured])>
+                                        <ul class="space-y-3 text-sm">
+                                            <li class="flex gap-3">
+                                                <span @class(['mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full', 'bg-white/15 text-white' => $isFeatured, 'bg-accent text-foreground' => ! $isFeatured])>
+                                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                                </span>
+                                                <span>{{ number_format($plan->product_limit) }} {{ __('products included') }}</span>
+                                            </li>
+                                            <li class="flex gap-3">
+                                                <span @class(['mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full', 'bg-white/15 text-white' => $isFeatured, 'bg-accent text-foreground' => ! $isFeatured])>
+                                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                                </span>
+                                                <span>{{ $plan->trial_days }}-{{ __('day free trial') }}</span>
+                                            </li>
+                                            <li class="flex gap-3">
+                                                <span @class(['mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full', 'bg-white/15 text-white' => $isFeatured, 'bg-accent text-foreground' => ! $isFeatured])>
+                                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                                </span>
+                                                <span>{{ __('Multi-channel inventory sync') }}</span>
+                                            </li>
+                                            <li class="flex gap-3">
+                                                <span @class(['mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full', 'bg-white/15 text-white' => $isFeatured, 'bg-accent text-foreground' => ! $isFeatured])>
+                                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                                </span>
+                                                <span>{{ __('Orders, reservations & reporting') }}</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <div class="mt-8">
+                                        <a href="{{ route('register') }}" @class([
+                                            'inline-flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                                            'bg-white text-primary hover:bg-zinc-100 focus-visible:ring-white focus-visible:ring-offset-primary' => $isFeatured,
+                                            'border border-line bg-white text-foreground hover:bg-muted focus-visible:ring-primary' => ! $isFeatured,
+                                        ])>
+                                            {{ __('Start with :plan', ['plan' => $plan->name]) }}
+                                        </a>
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+
+                        <p class="mt-6 text-center text-xs text-muted-foreground">
+                            {{ __('All plans include a 14-day trial. Product limits apply per workspace. Prices can be managed by the platform administrator.') }}
+                        </p>
+                    @endif
+                </div>
+            </section>
+
             <section id="assurance" class="scroll-mt-16 border-y border-line bg-canvas/60">
                 <div class="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
                     <div class="max-w-3xl">
@@ -377,6 +467,7 @@
                         <a href="#platform" class="hover:text-foreground">{{ __('Platform') }}</a>
                         <a href="#workflow" class="hover:text-foreground">{{ __('Workflow') }}</a>
                         <a href="#channels" class="hover:text-foreground">{{ __('Channels') }}</a>
+                        <a href="#pricing" class="hover:text-foreground">{{ __('Pricing') }}</a>
                         <a href="#assurance" class="hover:text-foreground">{{ __('Assurance') }}</a>
                         <a href="#faq" class="hover:text-foreground">FAQ</a>
                     </nav>

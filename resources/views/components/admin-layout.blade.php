@@ -15,6 +15,8 @@
         ? [
             ['label' => __('Dashboard'), 'icon' => 'grid', 'href' => route('admin.dashboard'), 'active' => request()->routeIs('admin.dashboard')],
             ['label' => __('Tenants'), 'icon' => 'box', 'href' => route('admin.tenants.index'), 'active' => request()->routeIs('admin.tenants.*')],
+            ['label' => __('Plans'), 'icon' => 'clipboard', 'href' => route('admin.plans.index'), 'active' => request()->routeIs('admin.plans.*')],
+            ['label' => __('Payment Gateway'), 'icon' => 'cog', 'href' => route('admin.billing.settings.edit'), 'active' => request()->routeIs('admin.billing.settings.*')],
             ['label' => __('Activity Logs'), 'icon' => 'clipboard', 'href' => route('admin.activity-logs'), 'active' => request()->routeIs('admin.activity-logs')],
         ]
         : [
@@ -93,3 +95,4 @@
         @stack('scripts')
     </body>
 </html>
+

@@ -3,13 +3,22 @@
 namespace App\Actions\Catalog;
 
 use App\Models\Product;
+use App\Services\SubscriptionLimitService;
 use Illuminate\Support\Facades\DB;
+use Stancl\Tenancy\Facades\Tenancy;
 
 class CreateProduct
 {
+    public function __construct(private SubscriptionLimitService $limits) {}
+
     public function __invoke(array $data): Product
     {
         return DB::transaction(function () use ($data): Product {
+            $tenant = Tenancy::tenant();
+            if ($tenant && ! $this->limits->canCreateProduct($tenant)) {
+                throw new \RuntimeException('Product limit reached for current subscription.');
+            }
+
             $product = Product::create([
                 'product_category_id' => $data['product_category_id'] ?? null,
                 'name' => $data['name'],

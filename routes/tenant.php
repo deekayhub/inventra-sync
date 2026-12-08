@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\Channels\ChannelConnectionController;
 use App\Http\Controllers\Channels\ChannelListingController;
 use App\Http\Controllers\DashboardController;
@@ -73,6 +74,30 @@ Route::middleware([
     Route::get('/', [DashboardController::class, 'index'])
         ->middleware(['auth', 'verified:tenant.verification.notice'])
         ->name('tenant.dashboard');
+
+    Route::post('billing/checkout/{plan}', [BillingController::class, 'checkout'])
+        ->middleware(['auth', 'verified:tenant.verification.notice'])
+        ->name('billing.checkout');
+
+    Route::get('billing', [BillingController::class, 'index'])
+        ->middleware(['auth', 'verified:tenant.verification.notice'])
+        ->name('billing.index');
+
+    Route::get('billing/subscription', [BillingController::class, 'show'])
+        ->middleware(['auth', 'verified:tenant.verification.notice'])
+        ->name('billing.show');
+
+    Route::post('billing/change-plan', [BillingController::class, 'changePlan'])
+        ->middleware(['auth', 'verified:tenant.verification.notice'])
+        ->name('billing.change-plan');
+
+    Route::post('billing/cancel', [BillingController::class, 'cancel'])
+        ->middleware(['auth', 'verified:tenant.verification.notice'])
+        ->name('billing.cancel');
+
+    Route::get('api/billing/plans', [BillingController::class, 'getPlans'])
+        ->middleware(['auth', 'verified:tenant.verification.notice'])
+        ->name('api.billing.plans');
 
     Route::middleware(['auth', 'verified:tenant.verification.notice'])->group(function (): void {
         Route::get('orders', [OrderController::class, 'index'])

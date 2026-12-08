@@ -30,6 +30,9 @@ class DatabaseSeeder extends Seeder
         ]);
         $superAdmin->forceFill(['is_super_admin' => true, 'email_verified_at' => now()])->save();
 
-        $this->call(TenantSeeder::class);
+        $this->call([
+            PlanSeeder::class,
+            TenantSeeder::class,
+        ]);
     }
 }
