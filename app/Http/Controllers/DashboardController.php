@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\InventoryOutboxEvent;
 use App\Models\InventoryStock;
+use App\Models\Plan;
+use App\Models\Product;
 use App\Models\ReconciliationItem;
 use App\Models\Role;
 use App\Models\Scopes\TenantRoleScope;
@@ -42,6 +44,7 @@ class DashboardController extends Controller
         $domainCount = $tenant?->domains()->count() ?? 0;
 
         $tenantKpis = [];
+        $billingSummary = null;
 
         if ($tenant !== null) {
             $stockSummary = InventoryStock::query()
@@ -87,6 +90,22 @@ class DashboardController extends Controller
                     'icon' => 'chart',
                     'href' => route('reports.reconciliation.index'),
                 ],
+            ];
+
+            $subscription = $tenant->subscription('default');
+            $plan = $subscription?->stripe_price
+                ? Plan::query()->where('stripe_price_id', $subscription->stripe_price)->first()
+                : $tenant->plan();
+            $trialEndsAt = $subscription?->trial_ends_at ?? $tenant->trialEndsAt();
+            $productsCount = Product::query()->where('tenant_id', $tenant->id)->whereNull('deleted_at')->count();
+            $billingSummary = [
+                'plan_name' => $plan?->name,
+                'status' => $tenant->billingStatusLabel(),
+                'trial_ends_at' => $trialEndsAt,
+                'trial_days_remaining' => $trialEndsAt ? max(0, (int) now()->startOfDay()->diffInDays($trialEndsAt->copy()->startOfDay(), false)) : null,
+                'products_used' => $productsCount,
+                'product_limit' => $plan?->product_limit,
+                'on_grace_period' => (bool) ($subscription?->onGracePeriod()),
             ];
         }
 
@@ -140,6 +159,7 @@ class DashboardController extends Controller
             'loginTrend' => $loginTrend,
             'chartMax' => max(1, (int) $loginTrend->max()),
             'teamMembers' => $teamMembers,
+            'billingSummary' => $billingSummary,
         ]);
     }
 }

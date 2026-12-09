@@ -40,6 +40,7 @@ class StoreTenantRequest extends FormRequest
             'owner_name' => ['required', 'string', 'max:255'],
             'owner_email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'plan_id' => ['nullable', 'integer', Rule::exists('plans', 'id')->where('is_active', true)],
         ];
     }
 

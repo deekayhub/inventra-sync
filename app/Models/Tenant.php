@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Billable;
@@ -68,6 +69,142 @@ class Tenant extends BaseTenant
         return Attribute::get(function (mixed $value): string {
             return $value === self::STATUS_SUSPENDED ? self::STATUS_SUSPENDED : self::STATUS_ACTIVE;
         });
+    }
+
+    public function plan(): ?Plan
+    {
+        $planId = $this->planId();
+
+        return $planId ? Plan::query()->find($planId) : null;
+    }
+
+    public function planId(): ?int
+    {
+        $value = $this->getAttribute('plan_id');
+
+        return is_numeric($value) ? (int) $value : null;
+    }
+
+    public function assignPlan(Plan $plan, ?Carbon $trialEndsAt = null, bool $markTrialUsed = true): void
+    {
+        $attributes = [
+            'plan_id' => $plan->getKey(),
+        ];
+
+        if ($trialEndsAt !== null) {
+            $attributes['trial_ends_at'] = $trialEndsAt->toIso8601String();
+            $attributes['trial_started_at'] = now()->toIso8601String();
+        }
+
+        if ($markTrialUsed && $trialEndsAt !== null) {
+            $attributes['trial_used_at'] = now()->toIso8601String();
+        }
+
+        $this->update($attributes);
+    }
+
+    public function trialEndsAt(): ?Carbon
+    {
+        $value = $this->getAttribute('trial_ends_at');
+
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    public function trialDaysRemaining(): ?int
+    {
+        $endsAt = $this->trialEndsAt();
+
+        if (! $endsAt) {
+            return null;
+        }
+
+        return max(0, (int) now()->startOfDay()->diffInDays($endsAt->startOfDay(), false));
+    }
+
+    public function isOnTrial(): bool
+    {
+        $endsAt = $this->trialEndsAt();
+
+        return $endsAt !== null && $endsAt->isFuture();
+    }
+
+    public function hasUsedTrial(): bool
+    {
+        return filled($this->getAttribute('trial_used_at'));
+    }
+
+    public function billingStatusLabel(): string
+    {
+        $subscription = $this->subscription('default');
+
+        if ($subscription) {
+            if (method_exists($subscription, 'onTrial') && $subscription->onTrial()) {
+                return 'trialing';
+            }
+
+            return (string) ($subscription->stripe_status ?? 'active');
+        }
+
+        if ($this->isOnTrial()) {
+            return 'trialing';
+        }
+
+        if ($this->trialEndsAt()?->isPast()) {
+            return 'trial_expired';
+        }
+
+        if ($this->planId() !== null) {
+            return 'no_subscription';
+        }
+
+        return 'unsubscribed';
+    }
+
+    public function hasBillingAccess(): bool
+    {
+        $subscription = $this->subscription('default');
+
+        if ($subscription) {
+            $status = (string) ($subscription->stripe_status ?? '');
+
+            if (in_array($status, ['active', 'trialing'], true)) {
+                return true;
+            }
+
+            if (method_exists($subscription, 'onGracePeriod') && $subscription->onGracePeriod()) {
+                return true;
+            }
+
+            if (method_exists($subscription, 'onTrial') && $subscription->onTrial()) {
+                return true;
+            }
+
+            if ($status === 'past_due') {
+                return true; // grace handling can be tightened later
+            }
+
+            return false;
+        }
+
+        // Local trial mode (before Stripe checkout / when Stripe not configured).
+        if ($this->isOnTrial()) {
+            return true;
+        }
+
+        // No plan selected means don't block legacy tenants.
+        if ($this->planId() === null && $this->trialEndsAt() === null) {
+            return true;
+        }
+
+        return false;
     }
 
     /**

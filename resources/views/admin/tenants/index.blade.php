@@ -43,6 +43,7 @@
                         <tr>
                             <th scope="col" class="admin-th px-5 py-3">{{ __('Workspace / ID') }}</th>
                             <th scope="col" class="admin-th px-5 py-3">{{ __('Subdomain') }}</th>
+                            <th scope="col" class="admin-th px-5 py-3">{{ __('Plan / Trial') }}</th>
                             <th scope="col" class="admin-th px-5 py-3">{{ __('Status') }}</th>
                             <th scope="col" class="admin-th px-5 py-3">{{ __('Created') }}</th>
                             <th scope="col" class="admin-th admin-th--right px-5 py-3 text-right">{{ __('Quick actions') }}</th>
@@ -67,6 +68,20 @@
                                     @else
                                         <span class="admin-text-muted">â€”</span>
                                     @endif
+                                </td>
+                                <td class="admin-td px-5 py-4">
+                                    @php
+                                        $plan = $tenant->planId() ? ($plans[$tenant->planId()] ?? null) : null;
+                                        $trialEnd = $tenant->trialEndsAt();
+                                        $billingStatus = $tenant->billingStatusLabel();
+                                    @endphp
+                                    <p class="text-sm font-medium text-zinc-800">{{ $plan?->name ?? __('No plan') }}</p>
+                                    <p class="mt-0.5 text-[11px] {{ in_array($billingStatus, ['trialing']) ? 'text-blue-600' : (in_array($billingStatus, ['active']) ? 'text-emerald-600' : 'text-amber-700') }}">
+                                        {{ str($billingStatus)->replace('_',' ')->title() }}
+                                        @if($trialEnd)
+                                            · {{ $trialEnd->isFuture() ? $tenant->trialDaysRemaining().'d left' : __('ended') }}
+                                        @endif
+                                    </p>
                                 </td>
                                 <td class="admin-td px-5 py-4"><x-admin.status-badge :status="$tenant->status" /></td>
                                 <td class="admin-td admin-meta px-5 py-4 text-xs text-zinc-500">{{ $tenant->created_at?->format('M j, Y') }}</td>
@@ -105,3 +120,4 @@
         @endif
     </section>
 </x-admin-layout>
+

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tenant\LoginController;
+use App\Models\Plan;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -28,9 +29,21 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.register');
+        $plans = Plan::query()->where('is_active', true)->orderBy('monthly_price')->get();
+        $requestedPlan = $request->query('plan');
+        $selectedPlanId = old('plan_id');
+
+        if (! $selectedPlanId && is_string($requestedPlan) && $requestedPlan !== '') {
+            $matchedPlan = $plans->first(fn (Plan $plan): bool => (string) $plan->slug === $requestedPlan || (string) $plan->id === $requestedPlan);
+            $selectedPlanId = $matchedPlan?->id;
+        }
+
+        return view('auth.register', [
+            'plans' => $plans,
+            'selectedPlanId' => $selectedPlanId,
+        ]);
     }
 
     /**
@@ -52,6 +65,7 @@ class RegisteredUserController extends Controller
                 'not_in:'.implode(',', Tenant::RESERVED_SUBDOMAINS),
                 Rule::unique('domains', 'domain'),
             ],
+            'plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], $this->messages());
 
@@ -65,14 +79,19 @@ class RegisteredUserController extends Controller
         });
 
         $validated = $validator->validate();
+        $plan = Plan::query()->where('is_active', true)->findOrFail((int) $validated['plan_id']);
 
-        [$tenant, $user] = DB::transaction(function () use ($validated): array {
+        [$tenant, $user] = DB::transaction(function () use ($validated, $plan): array {
             $tenant = Tenant::create([
                 'name' => $validated['tenant_name'],
                 'email' => $validated['email'],
             ]);
 
             $tenant->domains()->create(['domain' => $validated['subdomain']]);
+
+            $trialEndsAt = now()->addDays(max(0, (int) $plan->trial_days));
+            $tenant->assignPlan($plan, $trialEndsAt, true);
+            $tenant->forceFill(['trial_ends_at' => $trialEndsAt])->save();
 
             $user = new User([
                 'name' => $validated['name'],
@@ -127,6 +146,8 @@ class RegisteredUserController extends Controller
             'subdomain.not_in' => __('That subdomain is reserved.'),
             'subdomain.unique' => __('That subdomain is already in use.'),
             'subdomain.required' => __('Choose a subdomain.'),
+            'plan_id.required' => __('Choose a plan to start your trial.'),
+            'plan_id.exists' => __('Selected plan is not available.'),
         ];
     }
 

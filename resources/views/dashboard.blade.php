@@ -63,6 +63,42 @@
     @endphp
 
     <div class="space-y-6">
+        @if($tenant && $billingSummary)
+            @php
+                $bs = $billingSummary;
+                $bStatus = $bs['status'] ?? 'none';
+                $trialDays = $bs['trial_days_remaining'];
+                $showBillingBanner = in_array($bStatus, ['trialing','trial_expired','past_due','incomplete','unpaid','no_subscription','canceled'], true);
+            @endphp
+            @if($showBillingBanner)
+                <div class="rounded-xl border {{ in_array($bStatus, ['trial_expired','past_due','incomplete','unpaid','canceled']) ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50' }} p-4">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-semibold {{ in_array($bStatus, ['trial_expired','past_due','incomplete','unpaid','canceled']) ? 'text-red-900' : 'text-amber-900' }}">
+                                @if($bStatus === 'trialing')
+                                    {{ __('Trial active') }} — {{ $trialDays }} {{ __('day(s) left') }}
+                                @elseif($bStatus === 'trial_expired')
+                                    {{ __('Your trial has ended') }}
+                                @elseif($bStatus === 'past_due')
+                                    {{ __('Payment past due') }}
+                                @else
+                                    {{ __('Billing action needed') }} ({{ str($bStatus)->replace('_',' ')->title() }})
+                                @endif
+                            </p>
+                            <p class="mt-1 text-sm {{ in_array($bStatus, ['trial_expired','past_due','incomplete','unpaid','canceled']) ? 'text-red-800' : 'text-amber-800' }}">
+                                @if($bStatus === 'trialing')
+                                    {{ __('Current plan:') }} {{ $bs['plan_name'] ?? __('No plan') }}. {{ __('Trial ends') }} {{ optional($bs['trial_ends_at'])->format('M j, Y') }}.
+                                @else
+                                    {{ __('Choose a plan or update billing to keep workspace access.') }}
+                                @endif
+                            </p>
+                        </div>
+                        <a href="{{ route('billing.index') }}" class="btn-secondary shrink-0">{{ __('Manage billing') }}</a>
+                    </div>
+                </div>
+            @endif
+        @endif
+
         <div class="flex flex-wrap items-center justify-between gap-4 sm:items-end">
             <div>
                 <p class="eyebrow">{{ __('Workspace overview') }}</p>

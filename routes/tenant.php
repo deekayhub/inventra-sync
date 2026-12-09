@@ -29,7 +29,6 @@ use App\Http\Controllers\Reports\ChannelReportController;
 use App\Http\Controllers\Reports\InventoryReportController;
 use App\Http\Controllers\Reports\OrderReportController;
 use App\Http\Controllers\Reports\ReconciliationController;
-use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Reports\SyncFailureController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\Tenant\LoginController;
@@ -38,26 +37,33 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Models\ChannelConnection;
 use Illuminate\Support\Facades\Route;
-use Stancl\Tenancy\Features\UserImpersonation;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
-use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
+use Stancl\Tenancy\Middleware\PreventAccessFromUnwantedDomains;
+use Stancl\Tenancy\Middleware\ScopeSessions;
+
+/*
+|--------------------------------------------------------------------------
+| Tenant routes
+|--------------------------------------------------------------------------
+|
+| Here you can register the tenant routes for your application.
+| These routes are loaded by the TenantRouteServiceProvider.
+|
+| Feel free to customize them however you want. Good luck!
+|
+*/
 
 Route::middleware([
     'web',
-    PreventAccessFromCentralDomains::class,
     InitializeTenancyByDomainOrSubdomain::class,
     EnsureTenantIsActive::class,
+    PreventAccessFromUnwantedDomains::class,
+    ScopeSessions::class,
 ])->group(function (): void {
-    Route::get('/impersonate/{token}', fn (string $token) => UserImpersonation::makeResponse($token))
-        ->name('tenant.impersonate');
 
     Route::get('/login/{token}', LoginController::class)
         ->middleware('throttle:6,1')
         ->name('tenant.login');
-
-    Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
-        ->middleware('signed')
-        ->name('logout');
 
     Route::post('webhooks/{provider}', ChannelWebhookController::class)
         ->where('provider', 'shopify|amazon|website')
@@ -80,31 +86,22 @@ Route::middleware([
         ->middleware(['auth', 'verified:tenant.verification.notice'])
         ->name('tenant.dashboard');
 
-    Route::post('billing/checkout/{plan}', [BillingController::class, 'checkout'])
-        ->middleware(['auth', 'verified:tenant.verification.notice'])
-        ->name('billing.checkout');
-
-    Route::get('billing', [BillingController::class, 'index'])
-        ->middleware(['auth', 'verified:tenant.verification.notice'])
-        ->name('billing.index');
-
-    Route::get('billing/subscription', [BillingController::class, 'show'])
-        ->middleware(['auth', 'verified:tenant.verification.notice'])
-        ->name('billing.show');
-
-    Route::post('billing/change-plan', [BillingController::class, 'changePlan'])
-        ->middleware(['auth', 'verified:tenant.verification.notice'])
-        ->name('billing.change-plan');
-
-    Route::post('billing/cancel', [BillingController::class, 'cancel'])
-        ->middleware(['auth', 'verified:tenant.verification.notice'])
-        ->name('billing.cancel');
+    Route::middleware(['auth', 'verified:tenant.verification.notice'])->prefix('billing')->name('billing.')->group(function (): void {
+        Route::get('/', [BillingController::class, 'index'])->name('index');
+        Route::get('/subscription', [BillingController::class, 'show'])->name('show');
+        Route::get('/plans', [BillingController::class, 'getPlans'])->name('plans');
+        Route::post('/checkout/{plan}', [BillingController::class, 'checkout'])->name('checkout');
+        Route::post('/change-plan', [BillingController::class, 'changePlan'])->name('change-plan');
+        Route::post('/cancel', [BillingController::class, 'cancel'])->name('cancel');
+        Route::post('/resume', [BillingController::class, 'resume'])->name('resume');
+        Route::post('/portal', [BillingController::class, 'portal'])->name('portal');
+    });
 
     Route::get('api/billing/plans', [BillingController::class, 'getPlans'])
         ->middleware(['auth', 'verified:tenant.verification.notice'])
         ->name('api.billing.plans');
 
-    Route::middleware(['auth', 'verified:tenant.verification.notice'])->group(function (): void {
+    Route::middleware(['auth', 'verified:tenant.verification.notice', 'tenant.billing'])->group(function (): void {
         Route::get('orders', [OrderController::class, 'index'])
             ->middleware('permission:orders.view')
             ->name('orders.index');
@@ -160,6 +157,19 @@ Route::middleware([
             ->middleware(['permission:channels.sync', 'throttle:tenant-operations'])
             ->name('reports.failures.retry');
 
+        Route::get('reports/reconciliation', [ReconciliationController::class, 'index'])
+            ->middleware('permission:reports.view')
+            ->name('reports.reconciliation.index');
+        Route::post('reports/reconciliation/run', [ReconciliationController::class, 'run'])
+            ->middleware(['permission:channels.sync', 'throttle:tenant-operations'])
+            ->name('reports.reconciliation.run');
+        Route::post('reports/reconciliation/resolve', [ReconciliationController::class, 'resolve'])
+            ->middleware('permission:inventory.manage')
+            ->name('reports.reconciliation.resolve');
+        Route::post('reports/reconciliation/{item}/resolve', [ReconciliationController::class, 'resolveOne'])
+            ->middleware('permission:inventory.manage')
+            ->name('reports.reconciliation.items.resolve');
+
         Route::get('reports/inventory/current', [InventoryReportController::class, 'currentStock'])
             ->middleware('permission:reports.view')
             ->name('reports.inventory.current');
@@ -169,73 +179,84 @@ Route::middleware([
         Route::get('reports/inventory/out-of-stock', [InventoryReportController::class, 'outOfStock'])
             ->middleware('permission:reports.view')
             ->name('reports.inventory.out-of-stock');
-        Route::get('reports/inventory/movements', [InventoryReportController::class, 'movements'])
+        Route::get('reports/stock-summary', [InventoryReportController::class, 'currentStock'])
+            ->middleware('permission:reports.view')
+            ->name('reports.stock-summary');
+        Route::get('reports/inventory-movements', [InventoryReportController::class, 'movements'])
             ->middleware('permission:reports.view')
             ->name('reports.inventory.movements');
         Route::get('reports/orders-by-channel', [OrderReportController::class, 'byChannel'])
             ->middleware('permission:reports.view')
             ->name('reports.orders-by-channel');
-        Route::get('reports/channels', [ChannelReportController::class, 'index'])
+        Route::get('reports/channel-status', [ChannelReportController::class, 'status'])
             ->middleware('permission:reports.view')
             ->name('reports.channels');
-        Route::get('reports/reconciliation', [ReconciliationController::class, 'index'])
-            ->middleware('permission:reports.view')
-            ->name('reports.reconciliation.index');
-        Route::post('reports/reconciliation/run', [ReconciliationController::class, 'run'])
-            ->middleware(['permission:channels.sync', 'throttle:tenant-operations'])
-            ->name('reports.reconciliation.run');
-        Route::post('reports/reconciliation/{item}/correct', [ReconciliationController::class, 'correct'])
-            ->middleware(['permission:inventory.adjust', 'throttle:tenant-operations'])
-            ->name('reports.reconciliation.correct');
-        Route::get('reports/exports/{fileName}', [ReportExportController::class, 'download'])
-            ->where('fileName', '[A-Za-z0-9_-]+\.csv')
-            ->middleware('permission:reports.view')
-            ->name('reports.export.download');
-        Route::get('reports/{report}/export', [ReportExportController::class, 'export'])
-            ->where('report', 'current-inventory|low-stock|out-of-stock|movements|orders-by-channel|channels|reconciliation')
-            ->middleware(['permission:reports.view', 'throttle:tenant-operations'])
-            ->name('reports.export');
 
-        Route::get('products/import', [ProductImportController::class, 'create'])
+        Route::get('products', [ProductController::class, 'index'])
+            ->middleware('permission:products.view')
+            ->name('products.index');
+        Route::get('products/create', [ProductController::class, 'create'])
             ->middleware('permission:products.create')
-            ->name('products.import.create');
-        Route::get('products/import/example', [ProductImportController::class, 'example'])
+            ->name('products.create');
+        Route::post('products', [ProductController::class, 'store'])
             ->middleware('permission:products.create')
-            ->name('products.import.example');
+            ->name('products.store');
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])
+            ->middleware('permission:products.update')
+            ->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])
+            ->middleware('permission:products.update')
+            ->name('products.update');
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])
+            ->middleware('permission:products.delete')
+            ->name('products.destroy');
         Route::post('products/import', [ProductImportController::class, 'store'])
             ->middleware(['permission:products.create', 'throttle:tenant-operations'])
             ->name('products.import.store');
-        Route::get('products/export', [ProductImportController::class, 'export'])
-            ->middleware(['permission:products.view', 'throttle:tenant-operations'])
-            ->name('products.export');
-        Route::get('products/export/{fileName}', [ProductImportController::class, 'download'])
-            ->where('fileName', '[A-Za-z0-9_-]+\.csv')
+        Route::get('products/import/template', [ProductImportController::class, 'template'])
+            ->middleware('permission:products.create')
+            ->name('products.import.template');
+
+        Route::get('categories', [ProductCategoryController::class, 'index'])
             ->middleware('permission:products.view')
-            ->name('products.export.download');
-
-        Route::post('products/{product}/archive', [ProductController::class, 'archive'])
+            ->name('categories.index');
+        Route::get('categories/create', [ProductCategoryController::class, 'create'])
+            ->middleware('permission:products.create')
+            ->name('categories.create');
+        Route::post('categories', [ProductCategoryController::class, 'store'])
+            ->middleware('permission:products.create')
+            ->name('categories.store');
+        Route::get('categories/{category}/edit', [ProductCategoryController::class, 'edit'])
             ->middleware('permission:products.update')
-            ->name('products.archive');
-        Route::resource('products', ProductController::class)
-            ->except('show', 'destroy')
-            ->names('products')
-            ->middlewareFor('index', 'permission:products.view')
-            ->middlewareFor(['create', 'store'], 'permission:products.create')
-            ->middlewareFor(['edit', 'update'], 'permission:products.update');
+            ->name('categories.edit');
+        Route::put('categories/{category}', [ProductCategoryController::class, 'update'])
+            ->middleware('permission:products.update')
+            ->name('categories.update');
+        Route::delete('categories/{category}', [ProductCategoryController::class, 'destroy'])
+            ->middleware('permission:products.delete')
+            ->name('categories.destroy');
 
-        Route::resource('categories', ProductCategoryController::class)
-            ->except('show')
-            ->names('categories')
-            ->middlewareFor('index', 'permission:products.view')
-            ->middlewareFor(['create', 'store'], 'permission:products.create')
-            ->middlewareFor(['edit', 'update'], 'permission:products.update')
-            ->middlewareFor('destroy', 'permission:products.delete');
-
-        Route::resource('warehouses', WarehouseController::class)
-            ->except('show')
-            ->names('warehouses')
-            ->middlewareFor('index', 'permission:warehouses.view')
-            ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'permission:warehouses.manage');
+        Route::get('inventory/warehouses', [WarehouseController::class, 'index'])
+            ->middleware('permission:warehouses.view')
+            ->name('inventory.warehouses.index');
+        Route::get('inventory/warehouses/create', [WarehouseController::class, 'create'])
+            ->middleware('permission:warehouses.manage')
+            ->name('inventory.warehouses.create');
+        Route::post('inventory/warehouses', [WarehouseController::class, 'store'])
+            ->middleware('permission:warehouses.manage')
+            ->name('inventory.warehouses.store');
+        Route::get('inventory/warehouses/{warehouse}/edit', [WarehouseController::class, 'edit'])
+            ->middleware('permission:warehouses.manage')
+            ->name('inventory.warehouses.edit');
+        Route::put('inventory/warehouses/{warehouse}', [WarehouseController::class, 'update'])
+            ->middleware('permission:warehouses.manage')
+            ->name('inventory.warehouses.update');
+        Route::delete('inventory/warehouses/{warehouse}', [WarehouseController::class, 'destroy'])
+            ->middleware('permission:warehouses.manage')
+            ->name('inventory.warehouses.destroy');
+        Route::post('inventory/warehouses/{warehouse}/default', [WarehouseController::class, 'makeDefault'])
+            ->middleware('permission:warehouses.manage')
+            ->name('inventory.warehouses.default');
 
         Route::get('inventory/stocks', [InventoryStockController::class, 'index'])
             ->middleware('permission:inventory.view_ledger')
@@ -259,17 +280,11 @@ Route::middleware([
             ->middleware('permission:inventory.manage')
             ->name('inventory.reservations.create');
         Route::post('inventory/reservations', [InventoryReservationController::class, 'store'])
-            ->middleware('permission:inventory.manage')
+            ->middleware(['permission:inventory.manage', 'throttle:tenant-operations'])
             ->name('inventory.reservations.store');
         Route::post('inventory/reservations/{reservation}/release', [InventoryReservationController::class, 'release'])
-            ->middleware('permission:inventory.manage')
+            ->middleware(['permission:inventory.manage', 'throttle:tenant-operations'])
             ->name('inventory.reservations.release');
-        Route::post('inventory/reservations/{reservation}/commit', [InventoryReservationController::class, 'commit'])
-            ->middleware('permission:inventory.manage')
-            ->name('inventory.reservations.commit');
-        Route::post('inventory/reservations/{reservation}/expire', [InventoryReservationController::class, 'expire'])
-            ->middleware('permission:inventory.manage')
-            ->name('inventory.reservations.expire');
 
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -313,4 +328,8 @@ Route::middleware([
                 ->middlewareFor('destroy', 'permission:users.delete');
         });
     });
+
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+        ->middleware('auth')
+        ->name('logout');
 });

@@ -371,7 +371,7 @@
                                     </div>
 
                                     <div class="mt-8">
-                                        <a href="{{ route('register') }}" @class([
+                                        <a href="{{ route('register', ['plan' => $plan->slug]) }}" @class([
                                             'inline-flex w-full items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                                             'bg-white text-primary hover:bg-zinc-100 focus-visible:ring-white focus-visible:ring-offset-primary' => $isFeatured,
                                             'border border-line bg-white text-foreground hover:bg-muted focus-visible:ring-primary' => ! $isFeatured,

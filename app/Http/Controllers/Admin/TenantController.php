@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTenantRequest;
+use App\Models\Plan;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
@@ -42,7 +43,9 @@ class TenantController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.tenants.index', compact('tenants', 'search'));
+        $plans = Plan::query()->get()->keyBy('id');
+
+        return view('admin.tenants.index', compact('tenants', 'search', 'plans'));
     }
 
     /**
@@ -50,7 +53,9 @@ class TenantController extends Controller
      */
     public function create(): View
     {
-        return view('admin.tenants.create');
+        return view('admin.tenants.create', [
+            'plans' => Plan::query()->where('is_active', true)->orderBy('monthly_price')->get(),
+        ]);
     }
 
     /**
@@ -59,8 +64,9 @@ class TenantController extends Controller
     public function store(StoreTenantRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $plan = isset($validated['plan_id']) ? Plan::query()->find($validated['plan_id']) : null;
 
-        [$tenant, $owner] = DB::transaction(function () use ($validated): array {
+        [$tenant, $owner] = DB::transaction(function () use ($validated, $plan): array {
             $tenant = Tenant::query()->create([
                 'name' => $validated['workspace_name'],
                 'email' => $validated['owner_email'],
@@ -68,6 +74,12 @@ class TenantController extends Controller
             ]);
 
             $tenant->domains()->create(['domain' => $validated['subdomain']]);
+
+            if ($plan) {
+                $trialEndsAt = now()->addDays(max(0, (int) $plan->trial_days));
+                $tenant->assignPlan($plan, $trialEndsAt, true);
+                $tenant->forceFill(['trial_ends_at' => $trialEndsAt])->save();
+            }
 
             $owner = $tenant->run(function () use ($tenant, $validated): User {
                 (new TenantDatabaseSeeder)->run();
@@ -97,6 +109,7 @@ class TenantController extends Controller
                 'tenant_id' => $tenant->getTenantKey(),
                 'tenant_name' => $tenant->name,
                 'subdomain' => $validated['subdomain'],
+                'plan_id' => $plan?->id,
             ])
             ->log('Created tenant '.$tenant->name);
 
@@ -125,7 +138,9 @@ class TenantController extends Controller
             ->limit(8)
             ->get();
 
-        return view('admin.tenants.show', compact('tenant', 'memberCount', 'recentActivity'));
+        $plans = Plan::query()->where('is_active', true)->orderBy('monthly_price')->get();
+
+        return view('admin.tenants.show', compact('tenant', 'memberCount', 'recentActivity', 'plans'));
     }
 
     /**

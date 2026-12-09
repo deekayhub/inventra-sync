@@ -153,6 +153,15 @@
         ['label' => __('Profile'), 'icon' => 'user', 'href' => route('profile.edit'), 'active' => request()->routeIs('profile.*')],
     ];
 
+    if ($isTenant) {
+        $settingsItems[] = [
+            'label' => __('Plan & Billing'),
+            'icon' => 'document',
+            'href' => route('billing.index'),
+            'active' => request()->routeIs('billing.*'),
+        ];
+    }
+
     if ($isTenant && $user?->can('workspace.view')) {
         $settingsItems[] = [
             'label' => __('Workspace'),

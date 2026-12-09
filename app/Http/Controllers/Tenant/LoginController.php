@@ -37,39 +37,70 @@ class LoginController extends Controller
     {
         $decoded = self::decode($token);
 
-        abort_if($decoded === false, 404);
+        if ($decoded === false) {
+            return $this->failedHandoff();
+        }
 
         $parts = explode('|', $decoded);
 
-        abort_if(count($parts) !== 5, 404);
+        if (count($parts) !== 5) {
+            return $this->failedHandoff();
+        }
 
         [$tenantId, $userId, $expiresAt, $nonce, $signature] = $parts;
         $payload = implode('|', [$tenantId, $userId, $expiresAt, $nonce]);
 
-        abort_if(! hash_equals(
-            hash_hmac('sha256', $payload, (string) config('app.key')),
-            $signature,
-        ), 404);
+        if (! hash_equals(hash_hmac('sha256', $payload, (string) config('app.key')), $signature)) {
+            return $this->failedHandoff();
+        }
 
-        abort_if((int) $expiresAt < now()->timestamp, 404);
+        if ((int) $expiresAt < now()->timestamp) {
+            return $this->failedHandoff();
+        }
 
         $currentTenant = tenant();
 
-        abort_if($currentTenant === null || (string) $currentTenant->getTenantKey() !== $tenantId, 404);
+        if ($currentTenant === null || (string) $currentTenant->getTenantKey() !== $tenantId) {
+            return $this->failedHandoff();
+        }
 
-        $user = User::query()->findOrFail($userId);
+        $user = User::query()
+            ->where('tenant_id', $tenantId)
+            ->find($userId);
 
-        abort_if((string) $user->tenant_id !== $tenantId, 404);
+        if (! $user instanceof User) {
+            return $this->failedHandoff();
+        }
 
         $cacheKey = 'tenant-handoff:'.hash('sha256', $token);
         $ttl = max(1, (int) $expiresAt - now()->timestamp);
 
-        abort_if(! Cache::add($cacheKey, true, $ttl), 404);
+        if (! Cache::add($cacheKey, true, $ttl)) {
+            // Token already consumed; if same user is already authenticated, continue.
+            if (Auth::id() === $user->id && (string) $request->user()?->tenant_id === (string) $tenantId) {
+                return redirect()->route('tenant.dashboard');
+            }
+
+            return $this->failedHandoff();
+        }
 
         Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->route('tenant.dashboard');
+    }
+
+    private function failedHandoff(): RedirectResponse
+    {
+        $central = (string) (config('tenancy.central_domains')[0] ?? '');
+        $scheme = request()->getScheme() ?: 'http';
+
+        if ($central !== '' && request()->getHost() !== $central) {
+            return redirect()->away($scheme.'://'.$central.'/login')
+                ->with('status', __('Please sign in to continue.'));
+        }
+
+        return redirect()->route('login')->with('status', __('Please sign in to continue.'));
     }
 
     private static function encode(string $value): string

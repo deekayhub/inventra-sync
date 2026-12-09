@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BillingSettingsController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\TenantBillingController;
 use App\Http\Controllers\Admin\TenantController as AdminTenantController;
 use App\Http\Controllers\Admin\TenantImpersonationController;
 use App\Http\Controllers\DashboardController;
@@ -26,7 +27,7 @@ foreach ([$canonicalDomain, ...$centralDomains] as $domain) {
             $plans = Plan::query()->where('is_active', true)->orderBy('monthly_price')->get();
 
             return view('welcome', ['plans' => $plans]);
-        });
+        })->name('home');
 
         Route::get('/dashboard', [DashboardController::class, 'index'])
             ->middleware(['auth', 'verified'])
@@ -59,6 +60,9 @@ foreach ([$canonicalDomain, ...$centralDomains] as $domain) {
 
                 Route::patch('tenants/{tenant}/toggle-status', [AdminTenantController::class, 'toggleStatus'])
                     ->name('tenants.toggle-status');
+                Route::patch('tenants/{tenant}/billing/plan', [TenantBillingController::class, 'updatePlan'])->name('tenants.billing.plan');
+                Route::patch('tenants/{tenant}/billing/trial/extend', [TenantBillingController::class, 'extendTrial'])->name('tenants.billing.trial.extend');
+                Route::patch('tenants/{tenant}/billing/trial/end', [TenantBillingController::class, 'endTrial'])->name('tenants.billing.trial.end');
 
                 Route::resource('plans', PlanController::class);
                 Route::get('billing/settings', [BillingSettingsController::class, 'edit'])->name('billing.settings.edit');

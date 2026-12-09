@@ -1,210 +1,169 @@
 <x-app-layout :title="__('Billing')">
+    @php
+        $plan = $summary['plan'] ?? null;
+        $subscription = $summary['subscription'] ?? [];
+        $usage = $summary['usage'] ?? [];
+        $billing = $summary['billing'] ?? [];
+        $status = $subscription['status'] ?? 'none';
+        $statusClasses = match ($status) {
+            'active' => 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+            'trialing' => 'bg-blue-50 text-blue-700 ring-blue-200',
+            'past_due' => 'bg-amber-50 text-amber-700 ring-amber-200',
+            'canceled', 'trial_expired', 'expired', 'unpaid' => 'bg-red-50 text-red-700 ring-red-200',
+            default => 'bg-gray-100 text-gray-700 ring-gray-200',
+        };
+        $trialEnd = !empty($subscription['trial_end']) ? \Illuminate\Support\Carbon::parse($subscription['trial_end']) : null;
+    @endphp
+
     <x-slot name="header">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <p class="eyebrow">{{ __('Billing') }}</p>
-                <h2 class="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">{{ __('Subscription & Billing') }}</h2>
-                <p class="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">{{ __('View your plan, usage, and manage your subscription.') }}</p>
+                <h2 class="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl">{{ __('Plan & Billing') }}</h2>
+                <p class="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">{{ __('Manage your workspace plan, trial, and subscription.') }}</p>
             </div>
+            @if($canManageBilling && ($billing['portal_available'] ?? false))
+                <form method="POST" action="{{ route('billing.portal') }}">
+                    @csrf
+                    <button type="submit" class="btn-secondary">{{ __('Open Stripe Portal') }}</button>
+                </form>
+            @endif
         </div>
     </x-slot>
 
     <div class="space-y-6">
+        @if (session('status'))
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>
+        @endif
+        @if (request('checkout') === 'success')
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ __('Checkout completed. Your subscription status will update after Stripe confirmation.') }}</div>
+        @endif
+        @if (request('checkout') === 'cancel')
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{{ __('Checkout was canceled. Your current plan was not changed.') }}</div>
+        @endif
+
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div class="rounded-lg border border-gray-200 bg-white p-5">
+            <div class="rounded-xl border border-gray-200 bg-white p-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('Current plan') }}</p>
-                <p id="current-plan" class="mt-2 text-xl font-semibold text-gray-900">{{ __('Loading...') }}</p>
-                <p class="mt-2 text-sm text-gray-600">{{ __('Status:') }} <span id="subscription-status" class="font-medium text-gray-900">{{ __('Loading...') }}</span></p>
-                <p class="mt-1 text-sm text-gray-600">{{ __('Billing:') }} <span id="billing-interval">{{ __('Monthly') }}</span></p>
+                <div class="mt-2 flex items-center gap-2">
+                    <p class="text-xl font-semibold text-gray-900">{{ $plan['name'] ?? __('No plan selected') }}</p>
+                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ $statusClasses }}">{{ str($status)->replace('_', ' ')->title() }}</span>
+                </div>
+                <p class="mt-2 text-sm text-gray-600">{{ $plan ? '$'.number_format((float) $plan['monthly_price'], 2).' / month' : __('Choose a plan to get started.') }}</p>
+                <p class="mt-1 text-sm text-gray-500">{{ $plan ? number_format((int) $plan['product_limit']).' product limit' : '—' }}</p>
+                @if(($subscription['on_grace_period'] ?? false) && !empty($subscription['current_period_end']))
+                    <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{{ __('Cancellation scheduled. Access remains until') }} {{ \Illuminate\Support\Carbon::parse($subscription['current_period_end'])->toDayDateTimeString() }}.</p>
+                @endif
             </div>
 
-            <div class="rounded-lg border border-gray-200 bg-white p-5">
+            <div class="rounded-xl border border-gray-200 bg-white p-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('Trial') }}</p>
-                <p id="trial-status" class="mt-2 text-xl font-semibold text-gray-900">{{ __('Loading...') }}</p>
-                <p class="mt-2 text-sm text-gray-600">{{ __('Ends:') }} <span id="trial-ends">{{ __('—') }}</span></p>
-                <p class="mt-1 text-sm text-gray-600">{{ __('Days remaining:') }} <span id="days-remaining">{{ __('—') }}</span></p>
+                @if($trialEnd)
+                    <p class="mt-2 text-xl font-semibold text-gray-900">{{ $trialEnd->isFuture() ? __('Trial active') : __('Trial ended') }}</p>
+                    <p class="mt-2 text-sm text-gray-600">{{ __('Ends:') }} {{ $trialEnd->format('M j, Y') }}</p>
+                    <p class="mt-1 text-sm text-gray-600">{{ __('Days left:') }} <span class="{{ ($subscription['trial_days_remaining'] ?? 0) <= 3 ? 'font-semibold text-amber-700' : 'font-medium text-gray-900' }}">{{ $subscription['trial_days_remaining'] ?? 0 }}</span></p>
+                @else
+                    <p class="mt-2 text-xl font-semibold text-gray-900">{{ __('No trial') }}</p>
+                    <p class="mt-2 text-sm text-gray-600">{{ __('No trial period is active for this workspace.') }}</p>
+                @endif
+                @if($status === 'trial_expired')
+                    <p class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-800">{{ __('Your trial has ended. Select a plan and complete payment to continue.') }}</p>
+                @endif
             </div>
 
-            <div class="rounded-lg border border-gray-200 bg-white p-5">
+            <div class="rounded-xl border border-gray-200 bg-white p-5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('Product usage') }}</p>
-                <p class="mt-2 text-xl font-semibold text-gray-900"><span id="products-used">0</span> / <span id="usage-limit">0</span></p>
-                <div class="mt-3 h-2 w-full rounded-full bg-gray-200">
-                    <div id="usage-progress" class="h-2 rounded-full bg-primary" style="width:0%"></div>
+                <p class="mt-2 text-xl font-semibold text-gray-900">{{ $usage['used'] ?? 0 }} / {{ $usage['limit'] ?? 0 }}</p>
+                <div class="mt-3 h-2 w-full rounded-full bg-gray-100">
+                    <div class="h-2 rounded-full {{ ($usage['percentage'] ?? 0) >= 100 ? 'bg-red-500' : (($usage['percentage'] ?? 0) >= 80 ? 'bg-amber-500' : 'bg-gray-900') }}" style="width: {{ min(100, (float) ($usage['percentage'] ?? 0)) }}%"></div>
                 </div>
-                <p id="usage-warning" class="mt-2 text-sm text-gray-500"></p>
+                <p class="mt-2 text-sm text-gray-600">{{ $usage['remaining'] ?? 0 }} {{ __('remaining') }}</p>
             </div>
         </div>
 
-        <div class="rounded-lg border border-gray-200 bg-white p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="rounded-xl border border-gray-200 bg-white p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900">{{ __('Manage subscription') }}</h3>
-                    <p class="mt-1 text-sm text-gray-600">{{ __('Choose a plan to start a Stripe checkout (14-day trial supported by plan settings).') }}</p>
+                    <h3 class="text-base font-semibold text-gray-900">{{ __('Choose or change plan') }}</h3>
+                    <p class="mt-1 text-sm text-gray-600">{{ ($billing['stripe_checkout_available'] ?? false) ? __('Stripe checkout is configured. Paid plans will redirect to Stripe.') : __('Stripe is not configured yet. Selecting a plan will apply it locally for trial/testing.') }}</p>
                 </div>
             </div>
 
-            <form id="checkout-form" method="POST" class="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                @csrf
-                <div>
-                    <label for="checkout-plan-select" class="block text-sm font-medium text-gray-700 mb-1">{{ __('Plan') }}</label>
-                    <select id="checkout-plan-select" class="w-full rounded-md border-gray-300 shadow-sm" required>
-                        <option value="">{{ __('Loading plans...') }}</option>
-                    </select>
-                </div>
-                <button type="submit" class="inline-flex items-center justify-center rounded-md bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700">
-                    {{ __('Continue to Stripe Checkout') }}
-                </button>
-            </form>
-            <p id="checkout-error" class="mt-2 text-sm text-red-600 hidden"></p>
+            <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                @foreach($plans as $p)
+                    @php $isCurrent = (int) ($plan['id'] ?? 0) === $p->id; @endphp
+                    <div class="rounded-xl border {{ $isCurrent ? 'border-gray-900 ring-1 ring-gray-900' : 'border-gray-200' }} bg-white p-5">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-semibold text-gray-900">{{ $p->name }}</p>
+                                <p class="mt-1 text-xs text-gray-500">{{ $p->description ?: __('For growing workspaces.') }}</p>
+                            </div>
+                            @if($isCurrent)
+                                <span class="rounded-full bg-gray-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{{ __('Current') }}</span>
+                            @endif
+                        </div>
+                        <p class="mt-4 text-2xl font-semibold tracking-tight text-gray-900">${{ number_format((float) $p->monthly_price, 2) }}<span class="text-sm font-medium text-gray-500">/{{ __('mo') }}</span></p>
+                        <p class="mt-1 text-sm text-gray-600">{{ number_format((int) $p->product_limit) }} {{ __('products') }}</p>
+                        <p class="mt-1 text-xs text-gray-500">{{ $p->trial_days }} {{ __('day trial') }}</p>
+
+                        <div class="mt-5">
+                            @if($canManageBilling)
+                                @if($isCurrent)
+                                    <button type="button" disabled class="inline-flex w-full items-center justify-center rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-500">{{ __('Current plan') }}</button>
+                                @elseif(($billing['stripe_checkout_available'] ?? false) && filled($p->stripe_price_id) && !($subscription['has_subscription'] ?? false))
+                                    <form method="POST" action="{{ route('billing.checkout', $p) }}">
+                                        @csrf
+                                        <button type="submit" class="btn-primary w-full justify-center">{{ __('Start with this plan') }}</button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('billing.change-plan') }}">
+                                        @csrf
+                                        <input type="hidden" name="plan_id" value="{{ $p->id }}">
+                                        <button type="submit" class="btn-secondary w-full justify-center">{{ ($subscription['has_subscription'] ?? false) ? __('Switch to this plan') : __('Select plan') }}</button>
+                                    </form>
+                                @endif
+                            @else
+                                <p class="text-xs text-gray-500">{{ __('Only users with workspace settings permission can manage billing.') }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
         </div>
 
-        <div class="rounded-lg border border-gray-200 bg-white p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-base font-semibold text-gray-900">{{ __('Cancel subscription') }}</h3>
-                    <p class="mt-1 text-sm text-gray-600">{{ __('Cancellation takes effect at the end of the current billing period.') }}</p>
+        @if($canManageBilling)
+            <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div class="rounded-xl border border-gray-200 bg-white p-5">
+                    <h3 class="text-base font-semibold text-gray-900">{{ __('Subscription actions') }}</h3>
+                    <p class="mt-1 text-sm text-gray-600">{{ __('Cancel at period end or resume a pending cancellation.') }}</p>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        @if(($billing['can_resume'] ?? false))
+                            <form method="POST" action="{{ route('billing.resume') }}">
+                                @csrf
+                                <button type="submit" class="btn-secondary">{{ __('Resume subscription') }}</button>
+                            </form>
+                        @endif
+                        @if(($subscription['has_subscription'] ?? false) && !($subscription['cancel_at_period_end'] ?? false))
+                            <form method="POST" action="{{ route('billing.cancel') }}" onsubmit="return confirm('{{ __('Cancel subscription at period end?') }}')">
+                                @csrf
+                                <button type="submit" class="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">{{ __('Cancel at period end') }}</button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
-                <button id="cancel-subscription-btn" type="button" class="inline-flex items-center justify-center rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100">
-                    {{ __('Cancel subscription') }}
-                </button>
+                <div class="rounded-xl border border-gray-200 bg-white p-5">
+                    <h3 class="text-base font-semibold text-gray-900">{{ __('Billing access') }}</h3>
+                    <p class="mt-1 text-sm text-gray-600">{{ __('Workspace access depends on trial or subscription status.') }}</p>
+                    <dl class="mt-4 space-y-2 text-sm">
+                        <div class="flex items-center justify-between gap-4"><dt class="text-gray-500">{{ __('Status') }}</dt><dd class="font-medium text-gray-900">{{ str($status)->replace('_',' ')->title() }}</dd></div>
+                        <div class="flex items-center justify-between gap-4"><dt class="text-gray-500">{{ __('Has Stripe subscription') }}</dt><dd class="font-medium text-gray-900">{{ ($subscription['has_subscription'] ?? false) ? __('Yes') : __('No') }}</dd></div>
+                        <div class="flex items-center justify-between gap-4"><dt class="text-gray-500">{{ __('Stripe checkout configured') }}</dt><dd class="font-medium text-gray-900">{{ ($billing['stripe_checkout_available'] ?? false) ? __('Yes') : __('No') }}</dd></div>
+                    </dl>
+                </div>
             </div>
-            <p id="cancel-message" class="mt-2 text-sm hidden"></p>
-        </div>
+        @endif
     </div>
 </x-app-layout>
-
-@push('scripts')
-<script>
-    const plansUrl = @json(route('api.billing.plans'));
-    const billingShowUrl = @json(route('billing.show'));
-    const cancelUrl = @json(route('billing.cancel'));
-    const checkoutBaseUrl = @json(url('/billing/checkout'));
-
-    document.addEventListener('DOMContentLoaded', () => {
-        fetchBillingData();
-        loadPlans();
-        document.getElementById('checkout-form').addEventListener('submit', handleCheckoutSubmit);
-        document.getElementById('cancel-subscription-btn').addEventListener('click', handleCancel);
-    });
-
-    async function fetchBillingData() {
-        try {
-            const response = await fetch(billingShowUrl, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
-            });
-            const data = await response.json();
-            if (data.success) updateBillingUI(data.data);
-        } catch (error) {
-            console.error('Failed to fetch billing data:', error);
-        }
-    }
-
-    function updateBillingUI(data) {
-        document.getElementById('current-plan').textContent = data.plan?.name || 'No plan';
-        const statusMap = { trialing: 'Trialing', active: 'Active', past_due: 'Past Due', incomplete: 'Incomplete', unpaid: 'Unpaid', canceled: 'Canceled', expired: 'Expired', none: 'No subscription' };
-        const status = data.subscription?.status || 'none';
-        document.getElementById('subscription-status').textContent = statusMap[status] || status;
-        document.getElementById('billing-interval').textContent = data.subscription?.interval || 'Monthly';
-
-        const limit = Number(data.plan?.product_limit || 0);
-        const used = Number(data.products_count ?? data.subscription?.products_count ?? 0);
-        document.getElementById('products-used').textContent = used;
-        document.getElementById('usage-limit').textContent = limit;
-        const percent = limit > 0 ? Math.min((used / limit) * 100, 100) : 0;
-        document.getElementById('usage-progress').style.width = percent + '%';
-
-        const warning = document.getElementById('usage-warning');
-        warning.className = 'mt-2 text-sm text-gray-500';
-        warning.textContent = '';
-        if (limit > 0 && used >= limit) {
-            warning.textContent = 'Product limit reached. Upgrade your plan to add more products.';
-            warning.className = 'mt-2 text-sm text-red-600';
-        } else if (limit > 0 && used >= limit * 0.8) {
-            warning.textContent = 'You are nearing your product limit.';
-            warning.className = 'mt-2 text-sm text-amber-600';
-        }
-
-        if (data.subscription?.trial_end) {
-            const trialEnd = new Date(data.subscription.trial_end);
-            const days = Math.ceil((trialEnd - new Date()) / (1000 * 60 * 60 * 24));
-            document.getElementById('trial-status').textContent = days > 0 ? 'On trial' : 'Trial ended';
-            document.getElementById('trial-ends').textContent = trialEnd.toLocaleDateString();
-            document.getElementById('days-remaining').textContent = days > 0 ? `${days} day(s)` : '0';
-        } else {
-            document.getElementById('trial-status').textContent = 'No active trial';
-            document.getElementById('trial-ends').textContent = '—';
-            document.getElementById('days-remaining').textContent = '—';
-        }
-    }
-
-    async function loadPlans() {
-        const select = document.getElementById('checkout-plan-select');
-        try {
-            const response = await fetch(plansUrl, { headers: { 'Accept': 'application/json' } });
-            const data = await response.json();
-            const plans = data.plans || [];
-            select.innerHTML = '<option value="">{{ __('Select a plan') }}</option>';
-            plans.forEach((plan) => {
-                const option = document.createElement('option');
-                option.value = plan.id;
-                option.dataset.name = plan.name;
-                option.textContent = `${plan.name} - ${plan.monthly_price}/month`;
-                select.appendChild(option);
-            });
-            if (plans.length === 0) {
-                select.innerHTML = '<option value="">{{ __('No active plans available') }}</option>';
-            }
-        } catch (error) {
-            console.error('Failed to load plans:', error);
-            select.innerHTML = '<option value="">{{ __('Unable to load plans') }}</option>';
-        }
-    }
-
-    function handleCheckoutSubmit(event) {
-        event.preventDefault();
-        const select = document.getElementById('checkout-plan-select');
-        const planId = select.value;
-        const errorEl = document.getElementById('checkout-error');
-        errorEl.classList.add('hidden');
-        errorEl.textContent = '';
-        if (!planId) {
-            errorEl.textContent = 'Please select a plan.';
-            errorEl.classList.remove('hidden');
-            return;
-        }
-        // POST to existing checkout route (route model binding by plan id).
-        const form = event.target;
-        form.action = `${checkoutBaseUrl}/${planId}`;
-        form.submit();
-    }
-
-    async function handleCancel() {
-        if (!confirm('Cancel subscription at the end of the current billing period?')) return;
-        const msg = document.getElementById('cancel-message');
-        msg.className = 'mt-2 text-sm hidden';
-        msg.textContent = '';
-        try {
-            const response = await fetch(cancelUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': @json(csrf_token())
-                },
-                body: JSON.stringify({})
-            });
-            const data = await response.json();
-            msg.textContent = data.message || (data.success ? 'Subscription canceled.' : 'Unable to cancel subscription.');
-            msg.className = `mt-2 text-sm ${data.success ? 'text-green-700' : 'text-red-600'}`;
-            msg.classList.remove('hidden');
-            if (data.success) fetchBillingData();
-        } catch (error) {
-            console.error(error);
-            msg.textContent = 'An error occurred while canceling the subscription.';
-            msg.className = 'mt-2 text-sm text-red-600';
-            msg.classList.remove('hidden');
-        }
-    }
-</script>
-@endpush

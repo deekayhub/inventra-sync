@@ -1,9 +1,12 @@
 <x-guest-layout :title="__('Create account')">
+    @php
+        $selectedPlanId = old('plan_id', $selectedPlanId ?? $plans->first()?->id);
+    @endphp
     <div class="border-b border-line pb-7">
         <p class="eyebrow">{{ __('Get started') }}</p>
-        <h1 class="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{{ __('A clean slate.') }}</h1>
+        <h1 class="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{{ __('Create your workspace') }}</h1>
         <p class="mt-2 text-sm leading-6 text-muted-foreground">
-            {{ __('Create a workspace on its own subdomain. Everything shown here is placeholder content.') }}
+            {{ __('Choose a plan, start your trial, and set up your tenant workspace.') }}
         </p>
     </div>
 
@@ -11,6 +14,28 @@
         @csrf
 
         <x-form-error-summary :errors="$errors" class="form-field-full" />
+
+        <div class="form-field-full">
+            <div class="flex items-end justify-between gap-3">
+                <div>
+                    <x-input-label for="plan_id" :value="__('Plan')" />
+                    <p class="mt-1 text-xs text-muted-foreground">{{ __('Includes a 14-day trial. You can change plans later.') }}</p>
+                </div>
+                <a href="{{ route('home') }}#pricing" class="text-xs font-medium text-muted-foreground underline decoration-line underline-offset-4 hover:text-foreground">{{ __('Compare plans') }}</a>
+            </div>
+            <select id="plan_id" name="plan_id" class="field-input mt-3" required {{ $plans->isEmpty() ? 'disabled' : '' }}>
+                <option value="">{{ __('Select a plan') }}</option>
+                @foreach ($plans as $plan)
+                    <option value="{{ $plan->id }}" @selected((string) $selectedPlanId === (string) $plan->id)>
+                        {{ $plan->name }} — ${{ number_format((float) $plan->monthly_price, 2) }}/{{ __('mo') }} ({{ number_format((int) $plan->product_limit) }} {{ __('products') }}, {{ $plan->trial_days }} {{ __('day trial') }})
+                    </option>
+                @endforeach
+            </select>
+            @if($plans->isEmpty())
+                <p class="mt-2 text-sm text-amber-700">{{ __('No active plans are available right now. Please contact support or ask an admin to configure plans.') }}</p>
+            @endif
+            <x-input-error :messages="$errors->get('plan_id')" name="plan_id" class="mt-2" />
+        </div>
 
         <div class="form-field">
             <x-input-label for="name" :value="__('Full name')" />
@@ -53,8 +78,8 @@
         </div>
 
         <div class="form-field-full border-t border-line pt-6">
-            <button type="submit" class="btn-primary w-full">
-                {{ __('Create account') }}
+            <button type="submit" class="btn-primary w-full" @disabled($plans->isEmpty())>
+                {{ __('Start trial & create workspace') }}
                 <span aria-hidden="true">&rarr;</span>
             </button>
         </div>

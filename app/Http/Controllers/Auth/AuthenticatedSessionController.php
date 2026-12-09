@@ -33,16 +33,22 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user();
 
         if ($user->is_super_admin) {
-            return redirect()->intended(route('admin.dashboard'));
+            return redirect()->intended(route('admin.dashboard', absolute: false));
         }
 
         $tenant = $user->tenant;
         $host = $tenant?->preferredHost();
 
         if ($tenant !== null && $host !== null) {
-            return redirect(tenant_route($host, 'tenant.login', [
+            $handoffUrl = tenant_route($host, 'tenant.login', [
                 'token' => LoginController::issueToken($user, $tenant),
-            ]));
+            ]);
+
+            if ($request->getHost() !== $host) {
+                return redirect()->away($handoffUrl);
+            }
+
+            return redirect()->to($handoffUrl);
         }
 
         return redirect()->intended(route('dashboard', absolute: false));

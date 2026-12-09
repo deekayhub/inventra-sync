@@ -33,6 +33,19 @@
             </div>
         </div>
 
+        <div class="admin-form-field admin-form-field--full form-field-full">
+            <x-input-label for="plan_id" :value="__('Plan (optional)')" />
+            <select id="plan_id" name="plan_id" class="admin-input field-input">
+                <option value="">{{ __('No plan / assign later') }}</option>
+                @foreach(($plans ?? collect()) as $plan)
+                    <option value="{{ $plan->id }}" @selected((string) old('plan_id') === (string) $plan->id)>{{ $plan->name }} — ${{ number_format((float) $plan->monthly_price, 2) }}/mo ({{ number_format((int) $plan->product_limit) }} products)</option>
+                @endforeach
+            </select>
+            <p class="admin-field-hint mt-1.5 text-xs text-zinc-500">{{ __('If selected, the workspace starts on this plan’s trial immediately.') }}</p>
+            <x-input-error :messages="$errors->get('plan_id')" class="mt-2" />
+        </div>
+    </div>
+
         <div class="admin-form-divider my-8 border-t border-zinc-200"></div>
 
         <div class="mb-5">
