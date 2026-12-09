@@ -33,8 +33,30 @@ class AppServiceProvider extends ServiceProvider
 
                 if ($host !== null) {
                     $scheme = request()->getScheme() ?: 'http';
+                    $port = request()->getPort();
+
+                    // Console and queued contexts have no meaningful request port,
+                    // so fall back to the port configured on the application URL.
+                    if ($this->app->runningInConsole()) {
+                        $configuredUrl = parse_url((string) config('app.url'));
+
+                        if (isset($configuredUrl['port'])) {
+                            $scheme = $configuredUrl['scheme'] ?? $scheme;
+                            $port = (int) $configuredUrl['port'];
+                        }
+                    }
+
+                    $isStandardPort = ($scheme === 'https' && $port === 443)
+                        || ($scheme === 'http' && $port === 80);
+
+                    $root = $scheme.'://'.$host;
+
+                    if ($port !== null && ! $isStandardPort) {
+                        $root .= ':'.$port;
+                    }
+
                     $previousRoot = URL::formatRoot('', '');
-                    URL::forceRootUrl($scheme.'://'.$host);
+                    URL::forceRootUrl($root);
 
                     try {
                         return URL::temporarySignedRoute('tenant.verification.verify', $expiration, $parameters);

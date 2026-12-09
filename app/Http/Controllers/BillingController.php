@@ -222,7 +222,7 @@ class BillingController extends Controller
             ? Plan::query()->where('stripe_price_id', $stripePriceId)->first()
             : $tenant->plan();
 
-        $productsCount = Product::query()->where('tenant_id', $tenant->id)->whereNull('deleted_at')->count();
+        $productsCount = Product::query()->where('tenant_id', $tenant->id)->count();
         $trialEndsAt = $subscription?->trial_ends_at ?? $tenant->trialEndsAt();
         $status = $tenant->billingStatusLabel();
         $onGracePeriod = (bool) ($subscription?->onGracePeriod());

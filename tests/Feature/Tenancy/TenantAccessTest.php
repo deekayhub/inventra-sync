@@ -101,3 +101,10 @@ it('does not allow tenant or super admin flags through user mass assignment', fu
     expect($user->tenant_id)->toBeNull()
         ->and($user->is_super_admin)->toBeFalsy();
 });
+
+it('sends failed tenant handoffs to the central login page on the same port', function () {
+    tenantWithDomain('Acme', 'acme');
+
+    $this->get('http://acme.saas.test:8000/login/not-a-valid-token')
+        ->assertRedirect('http://saas.test:8000/login');
+});

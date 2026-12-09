@@ -97,7 +97,7 @@ class DashboardController extends Controller
                 ? Plan::query()->where('stripe_price_id', $subscription->stripe_price)->first()
                 : $tenant->plan();
             $trialEndsAt = $subscription?->trial_ends_at ?? $tenant->trialEndsAt();
-            $productsCount = Product::query()->where('tenant_id', $tenant->id)->whereNull('deleted_at')->count();
+            $productsCount = Product::query()->where('tenant_id', $tenant->id)->count();
             $billingSummary = [
                 'plan_name' => $plan?->name,
                 'status' => $tenant->billingStatusLabel(),

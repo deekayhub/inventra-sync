@@ -26,14 +26,13 @@ class VerifyEmailController extends Controller
         }
 
         $dashboardRoute = tenant() !== null ? 'tenant.dashboard' : 'dashboard';
-        $loginRoute = tenant() !== null ? 'tenant.login' : 'login';
 
         if ($user->hasVerifiedEmail()) {
             if ($request->user()) {
                 return redirect()->intended(route($dashboardRoute, absolute: false).'?verified=1');
             }
 
-            return redirect()->route($loginRoute)->with('status', __('Email address already verified. Please sign in.'));
+            return redirect()->route('login')->with('status', __('Email address already verified. Please sign in.'));
         }
 
         if ($user->markEmailAsVerified()) {
@@ -44,6 +43,6 @@ class VerifyEmailController extends Controller
             return redirect()->intended(route($dashboardRoute, absolute: false).'?verified=1');
         }
 
-        return redirect()->route($loginRoute)->with('status', __('Email verified. Please sign in.'));
+        return redirect()->route('login')->with('status', __('Email verified. Please sign in.'));
     }
 }

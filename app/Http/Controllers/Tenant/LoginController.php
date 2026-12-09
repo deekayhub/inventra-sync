@@ -92,14 +92,6 @@ class LoginController extends Controller
 
     private function failedHandoff(): RedirectResponse
     {
-        $central = (string) (config('tenancy.central_domains')[0] ?? '');
-        $scheme = request()->getScheme() ?: 'http';
-
-        if ($central !== '' && request()->getHost() !== $central) {
-            return redirect()->away($scheme.'://'.$central.'/login')
-                ->with('status', __('Please sign in to continue.'));
-        }
-
         return redirect()->route('login')->with('status', __('Please sign in to continue.'));
     }
 
