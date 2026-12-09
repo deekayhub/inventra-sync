@@ -37,8 +37,9 @@ use App\Http\Controllers\WorkspaceController;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Models\ChannelConnection;
 use Illuminate\Support\Facades\Route;
+use Stancl\Tenancy\Features\UserImpersonation;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
-use Stancl\Tenancy\Middleware\PreventAccessFromUnwantedDomains;
+use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 use Stancl\Tenancy\Middleware\ScopeSessions;
 
 /*
@@ -57,13 +58,17 @@ Route::middleware([
     'web',
     InitializeTenancyByDomainOrSubdomain::class,
     EnsureTenantIsActive::class,
-    PreventAccessFromUnwantedDomains::class,
+    PreventAccessFromCentralDomains::class,
     ScopeSessions::class,
 ])->group(function (): void {
 
     Route::get('/login/{token}', LoginController::class)
         ->middleware('throttle:6,1')
         ->name('tenant.login');
+
+    Route::get('/impersonate/{token}', function (string $token) {
+        return UserImpersonation::makeResponse($token);
+    })->middleware('throttle:6,1')->name('tenant.impersonate');
 
     Route::post('webhooks/{provider}', ChannelWebhookController::class)
         ->where('provider', 'shopify|amazon|website')

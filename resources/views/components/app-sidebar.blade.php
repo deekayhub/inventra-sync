@@ -39,8 +39,8 @@
         $catalogItems[] = [
             'label' => __('Warehouses'),
             'icon' => 'storefront',
-            'href' => route('warehouses.index'),
-            'active' => request()->routeIs('warehouses.*'),
+            'href' => route('inventory.warehouses.index'),
+            'active' => request()->routeIs('inventory.warehouses.*'),
         ];
     }
 

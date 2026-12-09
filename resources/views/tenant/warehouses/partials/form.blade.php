@@ -47,6 +47,6 @@
 
     <div class="col-span-full flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <button type="submit" class="btn-primary">{{ $submitLabel }}</button>
-        <a href="{{ route('warehouses.index') }}" class="btn-secondary">{{ __('Cancel') }}</a>
+        <a href="{{ route('inventory.warehouses.index') }}" class="btn-secondary">{{ __('Cancel') }}</a>
     </div>
 </form>

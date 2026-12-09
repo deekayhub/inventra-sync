@@ -7,7 +7,7 @@
                 <p class="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">{{ __('Track stock locations for this workspace.') }}</p>
             </div>
             @can('warehouses.manage')
-                <a href="{{ route('warehouses.create') }}" class="btn-primary">
+                <a href="{{ route('inventory.warehouses.create') }}" class="btn-primary">
                     <x-icon name="plus" class="h-4 w-4" />
                     {{ __('New warehouse') }}
                 </a>
@@ -65,8 +65,8 @@
                                     <td class="px-5 py-3">
                                         <div class="flex flex-wrap items-center justify-end gap-2">
                                             @can('warehouses.manage')
-                                                <a href="{{ route('warehouses.edit', $warehouse) }}" class="btn-quiet">{{ __('Edit') }}</a>
-                                                <form method="POST" action="{{ route('warehouses.destroy', $warehouse) }}">
+                                                <a href="{{ route('inventory.warehouses.edit', $warehouse) }}" class="btn-quiet">{{ __('Edit') }}</a>
+                                                <form method="POST" action="{{ route('inventory.warehouses.destroy', $warehouse) }}">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn-quiet text-destructive hover:text-destructive">{{ __('Delete') }}</button>
